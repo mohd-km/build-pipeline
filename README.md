@@ -1,0 +1,68 @@
+# Software Build Pipeline
+
+> This is a staged build workflow I built and have been using while shipping projects with coding agents. I decided to clean it up and open source a standalone version now so other people can run the same spec-approve-build loop.
+
+Turn an idea into a specification, review a plan, queue build steps and check the evidence before marking a project verified. The app runs on your own machine and keeps a human approval step before building.
+
+## Try the demo
+
+```sh
+npm install
+npm run build
+npm run demo
+```
+
+Open the local address printed in the terminal. Demo mode uses fictional projects and simulated outputs. It needs no provider account.
+
+## Set up providers
+
+Run `npm run setup` and follow the prompts, or copy `.env.example` to `.env`. Run `npm run build` and `npm start` to start the app. Your `.env` and project data stay local.
+
+Set `PROVIDER_ORDER` to a comma-separated list such as `claude,codex,gemini,openai,ollama`. The app tries each in order when one fails. A rate-limited provider cools down for the server process, using the provider's retry time when available. Sign in to any CLI you plan to use. For API access, set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`. Gemini uses its CLI when no Gemini key is set. Ollama must be running locally. The older `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` and `LLM_CLI` settings still work when `PROVIDER_ORDER` is unset.
+
+## Optional cloud worker
+
+Install this project and configure providers on the worker machine. Set a strong `WORKER_TOKEN`, then run `npm run worker`. The worker listens on loopback by default. To reach it from another machine, put it behind an authenticated HTTPS reverse proxy or a private tunnel. Keep the token and `.env` private.
+
+On the main machine, copy `nodes.example.json` to `nodes.json`, set the worker's HTTPS URL and the name of the environment variable containing its token. Set `NODES_CONFIG=nodes.json` and that token variable in `.env`. Implementation steps go to the first healthy node with a free slot and enough free memory. Set `NODE_MIN_FREE_MB` to change the memory threshold. Other generation stays local. A dispatched request is not automatically retried on another node because the first worker may have accepted it.
+
+Worker and app provider accounts, CLI permissions and network security are your responsibility. The worker accepts prompts and executes its configured provider, so restrict access to trusted clients.
+
+## Tests
+
+```sh
+npm test
+```
+
+MIT license.
+
+## Interactive prototype, screenshots & visual flow
+
+Try the live browser prototype (zero setup, runs in your browser): [builds.mohammed-km.in](https://builds.mohammed-km.in)
+
+![Desktop preview](docs/screenshot-desktop.png)
+
+```mermaid
+flowchart LR
+  A[Raw Idea] --> B[Written Spec]
+  B --> C[Human Approval Gate]
+  C --> D[Local Coding CLI / Multi-Provider Failover / Cloud Worker]
+  D --> E[Verification Checklist & Shipped Build]
+```
+
+## Part of the Digital Brain Architecture
+
+Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
+
+Think of the Digital Brain as the **DNA of your information**: a portable Markdown folder of memory, rules, and project context synced across your local PC and optional cloud servers, orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity). Every repository below installs standalone on your PC in two minutes, and connects cleanly around a shared Digital Brain folder:
+
+| Component | What it does in the system | Interactive Prototype | Open-Source Repo |
+|---|---|---|---|
+| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
+| **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
+| **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
+| **Software Build Pipeline** **(this repo)** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builds.mohammed-km.in](https://builds.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
+| **Personal Network and People Graph** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
+| **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
+| **AI Voice Desk Bridge** | Real-time phone front door with strict Owner vs. Guest lanes and mid-call tool calling | [voice.mohammed-km.in](https://voice.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |

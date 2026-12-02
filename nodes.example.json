@@ -1,0 +1,3 @@
+[
+  { "url": "https://worker.example.com", "tokenEnv": "CLOUD_WORKER_TOKEN" }
+]

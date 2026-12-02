@@ -1,0 +1,34 @@
+import 'dotenv/config';
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {generate, transition, route} from './engine.js';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), demo=process.argv.includes('--demo'), data=path.join(root,'data'), file=path.join(data,'projects.json');
+fs.mkdirSync(data,{recursive:true});
+const sample=(name,idea,stage,ago)=>({id:randomUUID(),name,idea,stage,history:[{stage:'Idea',at:Date.now()-ago},...(stage==='Idea'?[]:[{stage:'Spec',at:Date.now()-ago/2}]),...(stage==='Building'?[{stage:'Approved',at:Date.now()-ago/3},{stage:'Building',at:Date.now()-ago/4}]:[])],spec:stage==='Idea'?'':'A focused application with a clear first-run flow and accessible interface.',plan:stage==='Building'?'Build the interface, add data storage, then verify the user journey.':'',approved:stage==='Building',deliverables:[]});
+let state=demo?{projects:[sample('Garden notes','Track watering and plant care','Idea',3600000),sample('Reading shelf','Organize books and reading goals','Spec',86400000),sample('Team planner','Coordinate small team projects','Building',172800000)],steps:[]}:(fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{projects:[],steps:[]});
+function save(){if(!demo){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(state,null,2),{mode:0o600});fs.renameSync(tmp,file);}}
+if(demo){const p=state.projects[2];state.steps=[{id:randomUUID(),projectId:p.id,title:'Prepare interface',status:'Completed',createdAt:Date.now()-1800000,output:'Demo deliverable: interface outline.'},{id:randomUUID(),projectId:p.id,title:'Review data model',status:'Failed',createdAt:Date.now()-600000,error:'Simulated failure. Retry to continue.'}];}
+// Interrupted jobs are not silently reported as running after a restart.
+for(const s of state.steps) if(['Running','Queued'].includes(s.status)){s.status='Failed';s.error='Server stopped before this step finished. Retry it.';} save();
+const app=express(); app.disable('x-powered-by'); app.use(express.json({limit:'64kb'}));
+app.use('/api',(req,res,next)=>{const origin=req.get('origin'); if(origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({error:'Cross-origin requests are not allowed'}); next();});
+app.get('/api/health',(req,res)=>res.json({status:'ok',mode:demo?'demo':'local'}));
+app.get('/api/state',(req,res)=>res.json(state));
+const project=id=>{const p=state.projects.find(x=>x.id===id);if(!p)throw new Error('Project not found');return p;};
+const step=id=>{const s=state.steps.find(x=>x.id===id);if(!s)throw new Error('Step not found');return s;};
+const wrap=fn=>async(req,res)=>{try{res.json(await fn(req));}catch(e){res.status(400).json({error:e.message});}};
+app.post('/api/projects',wrap(req=>{const {name,idea}=req.body;if(typeof name!=='string'||typeof idea!=='string'||!name.trim()||!idea.trim()||name.length>120||idea.length>10000)throw new Error('Enter a name and idea');const p={id:randomUUID(),name:name.trim(),idea:idea.trim(),stage:'Idea',history:[{stage:'Idea',at:Date.now()}],spec:'',plan:'',approved:false,deliverables:[]};state.projects.push(p);save();return p;}));
+app.post('/api/projects/:id/generate',wrap(async req=>{const p=project(req.params.id),kind=req.body.kind;if(!['spec','architecture','verification'].includes(kind))throw new Error('Unknown prompt');if(kind==='spec'&&p.stage!=='Idea'||kind==='architecture'&&p.stage!=='Spec'||kind==='verification'&&p.stage!=='Building')throw new Error('This action is unavailable at the current stage');const result=await generate(kind,p,{demo});if(kind==='spec'){p.spec=result;transition(p,'Spec');}if(kind==='architecture')p.plan=result;if(kind==='verification'){p.verification=result;p.verificationReviewed=false;}save();return p;}));
+app.post('/api/projects/:id/advance',wrap(req=>{const p=project(req.params.id),target=req.body.stage;if(target==='Approved'){if(p.stage!=='Spec'||!p.plan)throw new Error('Generate a plan first');p.approved=true;}if(target==='Verified'){if(p.stage!=='Building'||!p.verification)throw new Error('Generate a verification checklist first');if(state.steps.some(s=>s.projectId===p.id&&s.status!=='Completed'&&(!s.deletedAt||Date.now()-s.deletedAt<8000)))throw new Error('Finish or remove outstanding steps first');p.verificationReviewed=true;}transition(p,target);save();return p;}));
+let active=0; const maxParallel=3;
+function pump(){while(active<maxParallel){const s=state.steps.find(x=>x.status==='Queued');if(!s)break;active++;s.status='Running';save();(async()=>{try{const p=project(s.projectId);s.output=await generate('implementation',p,{demo,step:s.title});s.status='Completed';p.deliverables.push({stepId:s.id,title:s.title,content:s.output});}catch(e){s.status='Failed';s.error=e.message;}finally{active--;save();pump();}})();}}
+app.post('/api/projects/:id/steps',wrap(req=>{const p=project(req.params.id);if(p.stage!=='Building'||!p.approved)throw new Error('Approve the plan and start building first');const titles=req.body.titles;if(!Array.isArray(titles)||!titles.length||titles.length>10||titles.some(t=>typeof t!=='string'||!t.trim()||t.length>200))throw new Error('Provide one to ten step titles');const added=titles.map(title=>({id:randomUUID(),projectId:p.id,title:title.trim(),status:'Queued',createdAt:Date.now(),complexity:route(title)}));state.steps.push(...added);save();pump();return added;}));
+app.post('/api/steps/:id/retry',wrap(req=>{const s=step(req.params.id);if(s.status!=='Failed')throw new Error('Only failed steps can be retried');s.status='Queued';delete s.error;save();pump();return s;}));
+app.post('/api/steps/:id/delete',wrap(req=>{const s=step(req.params.id);if(!['Failed','Completed'].includes(s.status))throw new Error('Only failed or completed steps can be removed');s.deletedAt=Date.now();save();return s;}));
+app.post('/api/steps/:id/undo',wrap(req=>{const s=step(req.params.id);if(!s.deletedAt||Date.now()-s.deletedAt>8000)throw new Error('Undo window has expired');delete s.deletedAt;save();return s;}));
+app.use(express.static(path.join(root,'dist'),{index:'index.html'}));
+if(process.argv[1]===fileURLToPath(import.meta.url)){app.listen(Number(process.env.PORT)||3000,'127.0.0.1',()=>console.log(`Cockpit ${demo?'demo':'local'}: http://127.0.0.1:${Number(process.env.PORT)||3000}`));}
+export {app};
