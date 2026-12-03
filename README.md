@@ -1,8 +1,10 @@
 # Software Build Pipeline
 
-> **Open-source edition:** This is a standalone open-source version adapted from the private system I run daily. My personal setup is more complex and wired into private accounts and custom automations, so I stripped out the private layers and packaged the core functionality here so anyone can run it on their own machine.
+Turn a rough idea into a specification, approve the plan and verify the build step by step.
 
-Turn an idea into a specification, review a plan, queue build steps and check the evidence before marking a project verified. The app runs on your own machine and keeps a human approval step before building.
+The standalone edition grew out of the build workflow in the [Digital Brain project](https://brain.mohammed-km.in).
+
+[Try the demo](https://builds.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
 ## Try the demo
 
