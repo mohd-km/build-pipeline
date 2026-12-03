@@ -1,6 +1,6 @@
 # Software Build Pipeline
 
-> This is a staged build workflow I built and have been using while shipping projects with coding agents. I decided to clean it up and open source a standalone version now so other people can run the same spec-approve-build loop.
+> **Open-source edition:** This is a standalone open-source version adapted from the private system I run daily. My personal setup is more complex and wired into private accounts and custom automations, so I stripped out the private layers and packaged the core functionality here so anyone can run it on their own machine.
 
 Turn an idea into a specification, review a plan, queue build steps and check the evidence before marking a project verified. The app runs on your own machine and keeps a human approval step before building.
 
