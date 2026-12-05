@@ -16,6 +16,10 @@ npm run demo
 
 Open the local address printed in the terminal. Demo mode uses fictional projects and simulated outputs. It needs no provider account.
 
+In Projects, use **New Project** to talk through an idea or open a project and use **Update Project** to discuss a change. **History** opens that input’s conversation. Use **Reply** on any message to quote it and continue its thread. Sending without a quote starts a fresh thread.
+
+The trash icon clears only the open history after a second tap. Projects, plans, and build steps stay saved. Chat helps you draft ideas and changes. Use the project controls to create a project or advance its stage. Outside demo mode, chat uses a configured API provider or Ollama.
+
 ## Set up providers
 
 Run `npm run setup` and follow the prompts, or copy `.env.example` to `.env`. Run `npm run build` and `npm start` to start the app. Your `.env` and project data stay local.
