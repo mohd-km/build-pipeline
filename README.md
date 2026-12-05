@@ -20,6 +20,8 @@ In Projects, use **New Project** to talk through an idea or open a project and u
 
 The trash icon clears only the open history after a second tap. Projects, plans, and build steps stay saved. Chat helps you draft ideas and changes. Use the project controls to create a project or advance its stage. Outside demo mode, chat uses a configured API provider or Ollama.
 
+In **Hub**, use **Collapse all** to hide the queue rows while keeping the status counts in view. **Expand all** brings the rows back. On a phone, swipe left or right across the workspace to switch between **Projects** and **Hub**.
+
 ## Set up providers
 
 Run `npm run setup` and follow the prompts, or copy `.env.example` to `.env`. Run `npm run build` and `npm start` to start the app. Your `.env` and project data stay local.
