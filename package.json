@@ -8,6 +8,8 @@
     "demo": "node server/index.js --demo",
     "start": "node server/index.js",
     "test": "node --test tests/*.test.js",
+    "result-gate": "node server/result-gate.js",
+    "steward-hook": "node server/steward-hook.js",
     "setup": "node server/setup.js",
     "worker": "node server/worker.js"
   },

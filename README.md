@@ -36,6 +36,24 @@ On the main machine, copy `nodes.example.json` to `nodes.json`, set the worker's
 
 Worker and app provider accounts, CLI permissions and network security are your responsibility. The worker accepts prompts and executes its configured provider, so restrict access to trusted clients.
 
+## Safety and verification gates
+
+Two standalone command-line checks ship with the pipeline so coding agents cannot report false completions or run destructive shell commands:
+
+- **Output readback gate (`result-gate`)**: verifies every claimed file exists inside the workspace, is non-empty, and passes `node --check` (for JS/MJS/CJS) or JSON parsing before a step is marked complete.
+  ```sh
+  npm run result-gate -- --selftest
+  npm run result-gate -- --files server/engine.js,package.json
+  npm run result-gate -- --text "Updated server/engine.js and tests/engine.test.js"
+  ```
+- **Pre-flight shell vetoes (`steward-hook`)**: fails closed on destructive commands (`rm -rf /`, forced git pushes, direct pushes to `main` or `master`, blanket Node process kills, and reading `.env` or `config/auth/` secret files) and generates a token-capped git context summary for agent hooks.
+  ```sh
+  npm run steward-hook -- --selftest
+  npm run steward-hook -- pre-tool '{"command":"git push origin main --force"}'
+  ```
+
+Both gates are also available on the local server at `POST /api/gates/result` and `POST /api/gates/pre-tool`.
+
 ## Tests
 
 ```sh

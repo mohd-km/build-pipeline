@@ -6,6 +6,8 @@ import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {generate, transition, route, chatReply} from './engine.js';
 import {mountChat} from './chat.js';
+import {verifyFiles, checkOutputClaims} from './result-gate.js';
+import {checkPreTool} from './steward-hook.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), demo=process.argv.includes('--demo'), data=path.join(root,'data'), file=path.join(data,'projects.json');
 fs.mkdirSync(data,{recursive:true});
 const sample=(name,idea,stage,ago)=>({id:randomUUID(),name,idea,stage,history:[{stage:'Idea',at:Date.now()-ago},...(stage==='Idea'?[]:[{stage:'Spec',at:Date.now()-ago/2}]),...(stage==='Building'?[{stage:'Approved',at:Date.now()-ago/3},{stage:'Building',at:Date.now()-ago/4}]:[])],spec:stage==='Idea'?'':'A focused application with a clear first-run flow and accessible interface.',plan:stage==='Building'?'Build the interface, add data storage, then verify the user journey.':'',approved:stage==='Building',deliverables:[]});
@@ -31,6 +33,8 @@ app.post('/api/projects/:id/steps',wrap(req=>{const p=project(req.params.id);if(
 app.post('/api/steps/:id/retry',wrap(req=>{const s=step(req.params.id);if(s.status!=='Failed')throw new Error('Only failed steps can be retried');s.status='Queued';delete s.error;save();pump();return s;}));
 app.post('/api/steps/:id/delete',wrap(req=>{const s=step(req.params.id);if(!['Failed','Completed'].includes(s.status))throw new Error('Only failed or completed steps can be removed');s.deletedAt=Date.now();save();return s;}));
 app.post('/api/steps/:id/undo',wrap(req=>{const s=step(req.params.id);if(!s.deletedAt||Date.now()-s.deletedAt>8000)throw new Error('Undo window has expired');delete s.deletedAt;save();return s;}));
+app.post('/api/gates/result',wrap(req=>{const {files,text}=req.body||{};if(Array.isArray(files))return verifyFiles(files,{root});if(typeof text==='string')return checkOutputClaims(text,{root});throw new Error('Provide a files array or text string');}));
+app.post('/api/gates/pre-tool',wrap(req=>{const command=req.body?.command;if(typeof command!=='string'||!command.trim())throw new Error('Provide a shell command string');return checkPreTool({command});}));
 app.use(express.static(path.join(root,'dist'),{index:'index.html'}));
 if(process.argv[1]===fileURLToPath(import.meta.url)){app.listen(Number(process.env.PORT)||3000,'127.0.0.1',()=>console.log(`Cockpit ${demo?'demo':'local'}: http://127.0.0.1:${Number(process.env.PORT)||3000}`));}
 export {app};
