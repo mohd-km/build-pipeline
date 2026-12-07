@@ -20,7 +20,7 @@ In Projects, use **New Project** to talk through an idea or open a project and u
 
 The trash icon clears only the open history after a second tap. Projects, plans, and build steps stay saved. Chat helps you draft ideas and changes. Use the project controls to create a project or advance its stage. Outside demo mode, chat uses a configured API provider or Ollama.
 
-In **Hub**, use **Collapse all** to hide the queue rows while keeping the status counts in view. **Expand all** brings the rows back. On a phone, swipe left or right across the workspace to switch between **Projects** and **Hub**.
+In **Hub**, use **Collapse all** to hide the queue rows while keeping the status counts in view. **Expand all** brings the rows back. Click any step's project badge to jump straight to that project, or use **Ask** on a step row to open the in-app project composer with step context pre-filled. On a phone, swipe left or right across the workspace to switch between **Projects** and **Hub**.
 
 ## Set up providers
 

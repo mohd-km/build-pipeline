@@ -10,6 +10,7 @@ import { app } from '../server/index.js';
 
 function withTempWorkspace(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pipeline-gates-'));
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}\n');
   try {
     return fn(dir);
   } finally {
