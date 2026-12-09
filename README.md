@@ -2,7 +2,7 @@
 
 Turn a rough idea into a specification, approve the plan and verify the build step by step.
 
-The standalone edition grew out of the build workflow in the [Digital Brain project](https://brain.mohammed-km.in).
+This standalone open-source edition is adapted from the private build workspace I use every day inside the [Digital Brain project](https://brain.mohammed-km.in). Private account layers, bridges and personal records were stripped out so you can run the core pipeline locally on your own machine.
 
 [Try the demo](https://builder.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
@@ -16,11 +16,14 @@ npm run demo
 
 Open the local address printed in the terminal. Demo mode uses fictional projects and simulated outputs. It needs no provider account.
 
-In Projects, use **New Project** to talk through an idea or open a project and use **Update Project** to discuss a change. **History** opens that input’s conversation. Use **Reply** on any message to quote it and continue its thread. Sending without a quote starts a fresh thread.
+### Projects workspace
 
-The trash icon clears only the open history after a second tap. Projects, plans, and build steps stay saved. Chat helps you draft ideas and changes. Use the project controls to create a project or advance its stage. Outside demo mode, chat uses a configured API provider or Ollama.
-
-In **Hub**, use **Collapse all** to hide the queue rows while keeping the status counts in view. **Expand all** brings the rows back. Click any step's project badge to jump straight to that project, or use **Ask** on a step row to open the in-app project composer with step context pre-filled. On a phone, swipe left or right across the workspace to switch between **Projects** and **Hub**.
+- **Single-tab Projects header**: opens directly on your projects with a live count badge and a circular green `+` button for starting new work.
+- **Centered New project modal**: tap `+` to open the brainstorm composer with a yellow Brainstorm lightbulb (full-screen conversation), red Close button, `+` file attachment picker, `Auto` / `Fast` / `Think` answer depth selector, `Draft spec` action and `Send`.
+- **Search, compact sort and glowing-dot filters**: wide search bar paired with compact lowercase sorting (`latest updated`, `name a-z`) and a single row of lowercase status pills (`all`, `live` green, `building` blue, `draft` yellow, `pinned` violet). Draft projects stay out of the main view and appear only when `draft` is selected.
+- **Monochrome card menu**: open the `...` menu on any card to pin, open, draft a spec, or archive (red kept on Archive).
+- **Unified Input Engine**: attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks. Outside demo mode, chat and generation both use your configured local coding CLI (`claude`, `codex`, `gemini`) or an LLM API key / Ollama.
+- **Build Queue**: switch to **Queue** in the top bar to review pending plans, fold or expand status groups, jump straight to a project from any step badge, or ask the agent about a specific step.
 
 ## Set up providers
 
