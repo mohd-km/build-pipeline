@@ -62,3 +62,59 @@ test('chat follows only the quoted branch and clears only the selected scope', a
   assert.equal(state.projects.length, 2);
   assert.equal(state.steps.length, 1);
 });
+
+test('chat supports attachments, editing sent messages, and one-tap retry', async t => {
+  const app = express();
+  app.use(express.json());
+  const state = { projects: [{ id: 'one' }], steps: [] };
+  let failOnce = true;
+  const seen = [];
+  mountChat(app, {
+    state,
+    save() {},
+    project(id) {
+      const match = state.projects.find(p => p.id === id);
+      if (!match) throw new Error('Project not found');
+      return match;
+    },
+    async reply(text, _context, _project, options) {
+      seen.push({ text, mode: options?.mode });
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('Temporary provider timeout');
+      }
+      return `Reply (${options?.mode}): ${text.slice(0, 40)}`;
+    }
+  });
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  async function post(path, body) {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    assert.equal(res.status, 200);
+    return res.json();
+  }
+
+  const failed = await post('/api/chat', {
+    text: 'Check attached spec',
+    mode: 'think',
+    attachments: [{ name: 'notes.md', type: 'text/markdown', size: 12, text: 'hello world' }]
+  });
+  assert.equal(failed.error, 'Temporary provider timeout');
+  assert.equal(failed.messages[0].status, 'failed');
+
+  const retried = await post('/api/chat/retry', { id: failed.messages[0].id });
+  assert.equal(retried.messages[0].status, 'delivered');
+  assert.equal(retried.messages.length, 2);
+  assert.match(seen[1].text, /Attached file notes\.md:/);
+  assert.equal(seen[1].mode, 'think');
+
+  const edited = await post('/api/chat/edit', { id: failed.messages[0].id, text: 'Updated spec prompt' });
+  assert.equal(edited.messages[0].text, 'Updated spec prompt');
+  assert.ok(edited.messages[0].editedAt);
+  assert.match(edited.messages[1].text, /Updated spec prompt/);
+});

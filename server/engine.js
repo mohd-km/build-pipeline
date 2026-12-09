@@ -24,7 +24,8 @@ export async function generate(kind, project, options = {}) {
   return generateWithProvider(prompt);
 }
 
-export async function chatReply(text, context, project, { demo } = {}) {
+export async function chatReply(text, context, project, { demo, mode = 'auto' } = {}) {
+  const depth = mode === 'auto' ? route(text) : mode;
   if (demo) {
     if (context.length) {
       return `Following up on “${context.at(-1).text.slice(0, 80)}”.\n\nPick one outcome to test and write down what would count as success.`;
@@ -38,6 +39,7 @@ export async function chatReply(text, context, project, { demo } = {}) {
     'Help plan the new project idea or discuss a proposed change to the selected project.',
     'Reply in one to three short plain-text paragraphs, like a Telegram message. Ask at most one focused question.',
     'Suggest next steps. Do not execute commands, edit files, or claim to have changed the project.',
+    depth === 'think' ? 'Think the request through carefully before answering.' : 'Keep the answer brief.',
     project && `Selected project: ${JSON.stringify({ name: project.name, idea: project.idea, stage: project.stage, spec: project.spec?.slice(0, 4000), plan: project.plan?.slice(0, 4000) })}`,
     context.length && `Quoted thread, oldest first: ${JSON.stringify(context)}`,
     `New message: ${JSON.stringify(text)}`
@@ -47,15 +49,14 @@ export async function chatReply(text, context, project, { demo } = {}) {
 
 function generateWithProvider(prompt, { chat = false } = {}) {
   const order = (process.env.PROVIDER_ORDER || process.env.LLM_PROVIDER || 'openai').split(',').map(x => x.trim()).filter(Boolean);
-  const providers = chat ? order.filter(provider => ['openai', 'anthropic', 'gemini', 'ollama'].includes(provider)) : order;
-  if (!providers.length) throw new Error('Configure an API provider or Ollama for chat.');
-  return failover(providers.map(provider => ({ id: provider, run: () => runProvider(provider, prompt, { chat }) })));
+  if (!order.length) throw new Error('Configure a coding CLI, an API key or Ollama.');
+  return failover(order.map(provider => ({ id: provider, run: () => runProvider(provider, prompt, { chat }) })));
 }
 export async function runProvider(provider, prompt, { chat = false } = {}) {
   const key = process.env[`${provider.toUpperCase()}_API_KEY`] || (provider === (process.env.LLM_PROVIDER || 'openai') ? process.env.LLM_API_KEY : undefined), model = process.env[`${provider.toUpperCase()}_MODEL`] || process.env.LLM_MODEL;
   if (provider === 'cli') return runCli(prompt);
   if (['claude','codex'].includes(provider)) return runCli(prompt, provider);
-  if (provider === 'gemini' && !key && !chat) return runCli(prompt, 'gemini');
+  if (provider === 'gemini' && !key) return runCli(prompt, 'gemini');
   if (!['openai','anthropic','gemini','ollama'].includes(provider)) throw new Error('Unknown LLM provider');
   if (provider !== 'ollama' && !key) throw new Error('Set LLM_API_KEY in .env');
   let url, headers={'content-type':'application/json'}, body;
