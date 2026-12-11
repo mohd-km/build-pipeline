@@ -116,7 +116,7 @@ function renderProjectsView() {
         <h1>Projects</h1>
         <span class="count-badge" aria-label="${visible.length} shown">${visible.length}</span>
       </div>
-      <button type="button" class="add-project-btn" data-action="open-new" aria-label="New project" title="New project">${ICONS.plus}</button>
+      <div class="project-actions"><span id="project-ideas"></span><button type="button" class="add-project-btn" data-action="open-new" aria-label="New project" title="New project">${ICONS.plus}</button></div>
     </div>
     <div class="projects-toolbar">
       <label class="search-wrap" aria-label="Search projects">
@@ -223,6 +223,7 @@ function renderNewProjectModal() {
       <div class="new-modal-head">
         <h2 id="new-modal-title">New project</h2>
         <div class="new-modal-acts">
+          <span id="modal-ideas"></span>
           <button type="button" class="new-brainstorm-btn" data-action="modal-brainstorm" aria-label="Brainstorm in full screen" title="Brainstorm in full screen">Brainstorm</button>
           <button type="button" class="new-close-btn" data-action="close-new" aria-label="Close" title="Close">&times;</button>
         </div>
@@ -289,11 +290,14 @@ function render() {
     ${renderNewProjectModal()}
     <footer class="shell">Standalone local workspace · CLI agent or API key</footer>`;
 
-  app.querySelector('#workspace-tools').append(hubButton('build', text => {
+  const openProjectDraft = text => {
     newModalOpen = true;
     render();
     modalEngine?.api.setText(text);
-  }), callbackControl('projects'));
+  };
+  app.querySelector('#project-ideas')?.append(ideaButton(openProjectDraft));
+  app.querySelector('#modal-ideas')?.append(ideaButton(text => modalEngine?.api.setText(text)));
+  app.querySelector('#workspace-tools').append(hubButton('build', openProjectDraft), callbackControl('projects'));
   if (searchFocused) {
     const input = document.querySelector('#project-search');
     if (input) {
@@ -330,7 +334,7 @@ function render() {
     mountEngineFor(modalSlot, 'new', {
       title: 'New Project',
       scope: 'build:new',
-      tools: [ideaButton(text => modalEngine?.api.setText(text)), callbackControl('new')],
+      tools: [callbackControl('new')],
       showTitle: false,
       placeholder: 'Send a message to discuss your idea, or draft a spec when you are ready...',
       load: () => api('/api/chat'),

@@ -307,3 +307,6 @@ footer { padding: 36px 0; color: var(--ink-muted); font-size: 12px; }
   .top-tools { flex-wrap: wrap; }
 }
 .new-modal-acts .new-brainstorm-btn { width: auto; padding-inline: .5rem; }
+
+.project-actions { display: flex; align-items: center; gap: 8px; }
+.ideas-control { width: 40px; height: 40px; padding: 0; margin: 0; justify-content: center; border-radius: 12px; }

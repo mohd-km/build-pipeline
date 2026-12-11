@@ -120,7 +120,9 @@ export function ideaButton(choose) {
     }
     void fill();
   });
-  control.innerHTML = icon + '<span>Ideas</span>';
+  control.innerHTML = icon;
+  control.classList.add('ideas-control');
+  control.setAttribute('aria-label', 'Ideas');
   control.title = 'Suggested ideas';
   return control;
 }
