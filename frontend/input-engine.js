@@ -1,3 +1,5 @@
+import { bindComposer, setComposerText } from './workspace-ui.js';
+
 // Input Engine: one composer for new ideas and project changes.
 // It keeps the draft, attachments, quoted reply, edit state and history
 // dialog in one place, and talks to the server through the callbacks given.
@@ -50,6 +52,8 @@ async function readFile(file) {
 
 export function mountInputEngine(host, {
   title,
+  scope,
+  tools = [],
   placeholder,
   load,
   send,
@@ -78,7 +82,7 @@ export function mountInputEngine(host, {
   const actionButtons = actions.map(action => el('button', { type: 'button', class: 'input-engine-action', text: action.label }));
   const form = el('form', { class: 'input-engine-form' }, [
     quote, chips, input,
-    el('div', { class: 'input-engine-tools' }, [attachButton, fileInput, modeSelect, el('span', { class: 'input-engine-spacer' }), ...actionButtons, sendButton]),
+    el('div', { class: 'input-engine-tools' }, [attachButton, fileInput, modeSelect, el('span', { class: 'input-engine-spacer' }), ...tools, ...actionButtons, sendButton]),
     status
   ]);
 
@@ -265,9 +269,7 @@ export function mountInputEngine(host, {
     setQuote();
     input.focus();
   });
-  input.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) form.requestSubmit();
-  });
+  bindComposer(input, form, scope);
   actions.forEach((action, index) => actionButtons[index].addEventListener('click', async () => {
     if (busy) return;
     const text = input.value.trim();
@@ -275,7 +277,7 @@ export function mountInputEngine(host, {
     render();
     try {
       await action.run(text, { messages, attachments });
-      if (input.value.trim() === text) input.value = '';
+      if (input.value.trim() === text) setComposerText(input, '');
       attachments = [];
       renderChips();
     } catch (error) {
@@ -293,12 +295,12 @@ export function mountInputEngine(host, {
     resetConfirmation();
     if (editing) {
       const target = editing;
-      if (await run(() => edit(target.id, text))) { setEditing(); if (input.value.trim() === text) input.value = ''; }
+      if (await run(() => edit(target.id, text))) { setEditing(); if (input.value.trim() === text) setComposerText(input, ''); }
       return;
     }
     const item = { local: true, id: `local-${counter += 1}`, role: 'user', text, replyTo: quoted?.id, attachments: attachments.length ? attachments : undefined, mode: modeSelect.value, createdAt: Date.now() };
     local.push(item);
-    input.value = '';
+    setComposerText(input, '');
     attachments = [];
     renderChips();
     setQuote();
@@ -310,6 +312,6 @@ export function mountInputEngine(host, {
     host,
     openHistory,
     focus() { input.focus(); },
-    setText(text) { input.value = text; input.focus(); }
+    setText(text) { setComposerText(input, text); input.focus(); }
   };
 }

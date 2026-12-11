@@ -300,3 +300,10 @@ footer { padding: 36px 0; color: var(--ink-muted); font-size: 12px; }
   .detail { padding: 16px; }
   .project-sort-trigger { min-width: 110px; }
 }
+
+.top-tools #workspace-tools { display: flex; flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .shell.top { flex-wrap: wrap; }
+  .top-tools { flex-wrap: wrap; }
+}
+.new-modal-acts .new-brainstorm-btn { width: auto; padding-inline: .5rem; }

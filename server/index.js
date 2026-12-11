@@ -8,6 +8,8 @@ import {generate, transition, route, chatReply} from './engine.js';
 import {mountChat} from './chat.js';
 import {verifyFiles, checkOutputClaims} from './result-gate.js';
 import {checkPreTool} from './steward-hook.js';
+import { tmpdir } from 'node:os';
+import { localFeatures } from './local-features.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), demo=process.argv.includes('--demo'), data=path.join(root,'data'), file=path.join(data,'projects.json');
 fs.mkdirSync(data,{recursive:true});
 const sample=(name,idea,stage,ago)=>({id:randomUUID(),name,idea,stage,history:[{stage:'Idea',at:Date.now()-ago},...(stage==='Idea'?[]:[{stage:'Spec',at:Date.now()-ago/2}]),...(stage==='Building'?[{stage:'Approved',at:Date.now()-ago/3},{stage:'Building',at:Date.now()-ago/4}]:[])],spec:stage==='Idea'?'':'A focused application with a clear first-run flow and accessible interface.',plan:stage==='Building'?'Build the interface, add data storage, then verify the user journey.':'',approved:stage==='Building',deliverables:[]});
@@ -19,6 +21,18 @@ if(demo){const p=state.projects[2];state.steps=[{id:randomUUID(),projectId:p.id,
 for(const s of state.steps) if(['Running','Queued'].includes(s.status)){s.status='Failed';s.error='Server stopped before this step finished. Retry it.';} save();
 const app=express(); app.disable('x-powered-by'); app.use(express.json({limit:'256kb'}));
 app.use('/api',(req,res,next)=>{const origin=req.get('origin'); if(origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({error:'Cross-origin requests are not allowed'}); next();});
+const local = localFeatures({
+  app: 'build', demo, directory: demo ? fs.mkdtempSync(path.join(tmpdir(), 'build-demo-')) : path.join(data, 'local'),
+  ideaRows: () => state.projects, verifySubject: ({ subjectId }) => state.projects.some(item => item.id === subjectId),
+});
+app.use('/api/local', async (req, res) => {
+  const url = new URL(req.originalUrl, 'http://localhost');
+  try {
+    res.set('Cache-Control', 'no-store').json(await local(req, url.pathname, req.body));
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Local data is unavailable.' });
+  }
+});
 app.get('/api/health',(req,res)=>res.json({status:'ok',mode:demo?'demo':'local'}));
 app.get('/api/state',(req,res)=>res.json({projects:state.projects,steps:state.steps}));
 const project=id=>{const p=state.projects.find(x=>x.id===id);if(!p)throw new Error('Project not found');return p;};

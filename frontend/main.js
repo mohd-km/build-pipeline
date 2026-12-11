@@ -1,3 +1,4 @@
+import { callbackControl, hubButton, ideaButton } from './workspace-ui.js';
 import './style.css';
 import './input-engine.css';
 import { mountInputEngine } from './input-engine.js';
@@ -17,13 +18,12 @@ let pendingPrompt = '';
 let notice = '';
 let busy = false;
 const collapsed = new Set();
-const groups = ['Approvals', 'Running', 'Queued', 'Failed', 'Completed'];
+const groups = ['Waiting', 'Running', 'Queued', 'Failed'];
 
 const ICONS = {
   plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
   dots: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
-  bulb: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg>',
   moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
   sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
   pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
@@ -178,19 +178,19 @@ function renderQueueView() {
     <button type="button" data-action="toggle-groups" aria-controls="hub-groups">${allCollapsed ? 'Expand all' : 'Collapse all'}</button>
   </div>`;
   return bulkControl + '<div id="hub-groups">' + groups.map(group => {
-    const rows = group === 'Approvals'
+    const rows = group === 'Waiting'
       ? state.projects.filter(p => p.stage === 'Spec' && p.plan)
       : state.steps.filter(s => s.status === group && (!s.deletedAt || Date.now() - s.deletedAt < 8000));
     return `<section class="group">
       <div class="grouphead">
         <h2>${group} <span>${rows.length}</span></h2>
         <div class="headtools">
-          <details class="info"><summary aria-label="About ${group}">i</summary><p>${group === 'Approvals' ? 'Plans waiting for a human review.' : 'Build steps in this state.'}</p></details>
+          <details class="info"><summary aria-label="About ${group}">i</summary><p>${group === 'Waiting' ? 'Plans waiting for a human review.' : 'Build steps in this state.'}</p></details>
           <button type="button" class="menu" data-action="collapse" data-group="${group}" aria-label="Toggle ${group}" aria-expanded="${!collapsed.has(group)}">&ctdot;</button>
         </div>
       </div>
       ${collapsed.has(group) ? '' : rows.length ? rows.map(x => {
-        if (group === 'Approvals') {
+        if (group === 'Waiting') {
           return `<div class="step"><div><strong>${esc(x.name)}</strong><p>Plan ready for your review</p></div><button type="button" data-action="review" data-id="${x.id}">Review</button></div>`;
         }
         const proj = state.projects.find(p => p.id === x.projectId);
@@ -208,7 +208,7 @@ function renderQueueView() {
           <div class="actions">
             ${x.deletedAt
               ? button('Undo', 'undo', `data-id="${x.id}"`)
-              : `${proj ? button('Ask', 'ask-step', `data-id="${proj.id}" data-title="${esc(x.title)}"`) : ''}${group === 'Failed' ? button('Retry', 'retry', `data-id="${x.id}"`) : ''}${['Failed', 'Completed'].includes(group) ? button('Delete', 'delete', `data-id="${x.id}"`) : ''}`}
+              : `${proj ? button('Ask', 'ask-step', `data-id="${proj.id}" data-title="${esc(x.title)}"`) : ''}${group === 'Failed' ? button('Retry', 'retry', `data-id="${x.id}"`) : ''}${group === 'Failed' ? button('Delete', 'delete', `data-id="${x.id}"`) : ''}`}
           </div>
         </div>`;
       }).join('') : '<p class="muted empty">Nothing here yet.</p>'}
@@ -223,7 +223,7 @@ function renderNewProjectModal() {
       <div class="new-modal-head">
         <h2 id="new-modal-title">New project</h2>
         <div class="new-modal-acts">
-          <button type="button" class="new-brainstorm-btn" data-action="modal-brainstorm" aria-label="Brainstorm in full screen" title="Brainstorm in full screen">${ICONS.bulb}</button>
+          <button type="button" class="new-brainstorm-btn" data-action="modal-brainstorm" aria-label="Brainstorm in full screen" title="Brainstorm in full screen">Brainstorm</button>
           <button type="button" class="new-close-btn" data-action="close-new" aria-label="Close" title="Close">&times;</button>
         </div>
       </div>
@@ -275,6 +275,7 @@ function render() {
           <strong>Software Build Pipeline</strong>
         </button>
         <div class="top-tools">
+          <span id="workspace-tools"></span>
           <button type="button" class="queue-pill ${view === 'Queue' ? 'active' : ''}" data-action="toggle-queue">Queue${activeStepCount ? ` <span>${activeStepCount}</span>` : ''}</button>
           <button type="button" class="theme" data-action="theme" aria-label="Toggle color theme">${dark ? ICONS.sun : ICONS.moon}</button>
         </div>
@@ -288,6 +289,11 @@ function render() {
     ${renderNewProjectModal()}
     <footer class="shell">Standalone local workspace · CLI agent or API key</footer>`;
 
+  app.querySelector('#workspace-tools').append(hubButton('build', text => {
+    newModalOpen = true;
+    render();
+    modalEngine?.api.setText(text);
+  }), callbackControl('projects'));
   if (searchFocused) {
     const input = document.querySelector('#project-search');
     if (input) {
@@ -302,6 +308,8 @@ function render() {
     const query = `?projectId=${encodeURIComponent(projectId)}`;
     const mounted = mountEngineFor(projectSlot, `project:${projectId}`, {
       title: 'Update Project',
+      scope: 'build:' + projectId,
+      tools: [callbackControl('project', projectId)],
       placeholder: 'Describe a change, attach files, or ask the agent...',
       load: () => api(`/api/chat${query}`),
       send: (text, replyTo, opts = {}) => api('/api/chat', { projectId, text, replyTo, ...opts }),
@@ -321,6 +329,8 @@ function render() {
   if (modalSlot && newModalOpen) {
     mountEngineFor(modalSlot, 'new', {
       title: 'New Project',
+      scope: 'build:new',
+      tools: [ideaButton(text => modalEngine?.api.setText(text)), callbackControl('new')],
       showTitle: false,
       placeholder: 'Send a message to discuss your idea, or draft a spec when you are ready...',
       load: () => api('/api/chat'),

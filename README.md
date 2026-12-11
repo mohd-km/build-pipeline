@@ -95,3 +95,31 @@ Think of the Digital Brain as the **DNA of your information**: a portable Markdo
 | **Personal Network and People Graph** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
 | **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
 | **AI Voice Desk Bridge** | Real-time phone front door with strict Owner vs. Guest lanes and mid-call tool calling | [voice.mohammed-km.in](https://voice.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |
+
+## Local Hub, Ideas and callbacks
+
+Open **Local Hub** to add and track short tasks. The destination app can move a
+task between Waiting, Queued, Running and Failed, or mark it Done, or open its title in
+that app's draft form. Opening a draft leaves submission to you. Choose a
+destination explicitly or let Auto route by the task's verbs. Mixed or
+unmatched tasks go to Memory when sharing is enabled.
+
+The app keeps its own board by default. To share the board between compatible
+local apps, create a directory for your user and point each app's
+`LOCAL_HUB_DIR` at the same absolute path. Only task titles, routing fields,
+statuses and callback request records are shared. Existing app workflows keep
+their own storage and can run independently.
+
+The **Ideas** lightbulb opens a batch of up to five suggestions. Select one to
+fill the input, dismiss it to replenish the tray, or ask for five more. The local feed uses a finite catalog and
+remembers issued suggestions across restarts and filters similar suggestions against the app’s current work. Split lines with Shift+Enter.
+On a desktop keyboard, Enter submits. Ctrl+Enter or Command+Enter also submits.
+Draft text stays in the browser tab until submission.
+
+On a POSIX host, setting `LOCAL_HUB_DIR` exposes **Call me**. A click stores an
+explicit request for the local callback worker. Its app context contains only
+the app name, surface and optional record ID. The worker's separate adapter
+handles the user's designated destination. Repeat clicks for the same context
+return its existing status across restarts. Keep the callback records intact
+and use a local filesystem that supports hard links and directory fsync. In
+demo mode, this button only records a simulated request.
