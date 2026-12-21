@@ -33,8 +33,8 @@ Build Pipeline runs standalone on localhost and connects cleanly with sibling op
 - **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): shares the Option A composer contract (`Auto` default + opt-in `Fast`/`Think` & `Cloud`/`PC`, universal Stop, and `scopeKey` isolation).
 - **[Memory Hub](https://github.com/mohd-km/memory-hub)** ([demo](https://hub.mohammed-km.in)): shares the `LOCAL_HUB_DIR` quick-task board so build tasks route from Memory Hub straight into a new project draft.
 - **[Research Desk](https://github.com/mohd-km/research-desk)** ([demo](https://desk.mohammed-km.in)): turn validated deep research findings into a staged software specification and build plan.
-- **[Discord Agent Desk](https://github.com/mohd-km/discord-agent)** ([demo](https://discord.mohammed-km.in)): mirror project progress, build status, and approval gates into dedicated Discord project channels.
-- **[Multi-Node Agent Engine](https://github.com/mohd-km/agent-engine)** ([demo](https://engine.mohammed-km.in)): powers multi-provider failover and remote PC/cloud compute workers for parallel build steps.
+- **[Discord Agent Desk](https://github.com/mohd-km/discord-agent)** ([demo](https://discord.mohammed-km.in)): An operator-configured hook can mirror selected progress using Discord Agent’s `--mirror FUNCTION PROJECT CONTENT` command after the room is enabled.
+- **[Multi-Node Agent Engine](https://github.com/mohd-km/agent-engine)** ([demo](https://engine.mohammed-km.in)): Build Pipeline’s own workers accept configured PC and cloud nodes. A host may connect Agent Engine using a trusted runner adapter.
 
 ## Set up providers
 
