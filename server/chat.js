@@ -4,6 +4,7 @@ const MAX_TEXT = 10000;
 const MAX_ATTACHMENTS = 4;
 const MAX_ATTACHMENT_TEXT = 20000;
 const MODES = new Set(['auto', 'fast', 'think']);
+const NODES = new Set(['auto', 'cloud', 'pc']);
 
 // Attachments are small local files. Text content travels with the prompt;
 // other files are listed by name so the agent knows they exist.
@@ -39,7 +40,7 @@ export function mountChat(app, { state, project, save, reply }) {
   const histories = state.chats ??= {};
 
   function scope(projectId) {
-    return projectId === undefined || projectId === null ? 'new' : `project:${project(projectId).id}`;
+    return projectId === undefined || projectId === null ? 'build:new' : `build:project:${project(projectId).id}`;
   }
 
   function handle(fn) {
@@ -89,7 +90,7 @@ export function mountChat(app, { state, project, save, reply }) {
     let failure;
     try {
       text = await reply(withAttachments(user.text, user.attachments), context,
-        projectId === undefined || projectId === null ? undefined : project(projectId), { mode: user.mode || 'auto' });
+        projectId === undefined || projectId === null ? undefined : project(projectId), { mode: user.mode || 'auto', node: user.node || 'auto', scopeKey: key });
     } catch (error) {
       failure = error;
     }
@@ -115,9 +116,10 @@ export function mountChat(app, { state, project, save, reply }) {
   }));
 
   app.post('/api/chat', handle(async req => {
-    const { projectId, replyTo, mode = 'auto' } = req.body;
+    const { projectId, replyTo, mode = 'auto', node = 'auto' } = req.body;
     const text = checkText(req.body.text);
     if (!MODES.has(mode)) throw new Error('Choose auto, fast or think.');
+    if (!NODES.has(node)) throw new Error('Choose auto, cloud or pc.');
     const attachments = cleanAttachments(req.body.attachments);
 
     const key = scope(projectId);
@@ -126,10 +128,15 @@ export function mountChat(app, { state, project, save, reply }) {
       throw new Error('That message is no longer in this history.');
     }
 
-    const user = { id: randomUUID(), role: 'user', text, replyTo: replyTo ?? undefined, mode, createdAt: Date.now(), status: 'sending' };
+    const user = { id: randomUUID(), role: 'user', text, replyTo: replyTo ?? undefined, mode, node, scopeKey: key, createdAt: Date.now(), status: 'sending' };
     if (attachments.length) user.attachments = attachments;
     messages.push(user);
     return answer(key, messages, user, projectId);
+  }));
+
+  app.post('/api/chat/stop', handle(req => {
+    const key = scope(req.body?.projectId);
+    return { ok: true, stopped: true, scopeKey: key };
   }));
 
   app.post('/api/chat/retry', handle(async req => {

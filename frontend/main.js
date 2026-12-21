@@ -39,16 +39,45 @@ const relative = t => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} hr ago` : `${Math.floor(m / 1440)} days ago`;
 };
 
-async function api(url, body) {
+async function api(url, body, options = {}) {
+  const { method, signal } = options;
   const r = await fetch(url, {
-    method: body ? 'POST' : 'GET',
+    method: method || (body ? 'POST' : 'GET'),
     headers: body ? { 'content-type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(120000)
+    signal: signal || AbortSignal.timeout(120000)
   });
   const d = await r.json();
   if (!r.ok) throw Error(d.error || 'Request failed');
   return d;
+}
+
+function confirmModal({ title, message, confirmLabel = 'Confirm', danger = false, onConfirm }) {
+  const existing = document.getElementById('build-confirm-dialog');
+  if (existing) existing.remove();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'build-confirm-dialog';
+  dialog.className = 'confirm-dialog';
+  dialog.setAttribute('aria-label', title);
+  dialog.innerHTML = `
+    <div class="confirm-dialog-head">
+      <h3>${esc(title)}</h3>
+      <button type="button" class="new-close-btn" data-cancel aria-label="Close">&times;</button>
+    </div>
+    <p class="confirm-dialog-body">${esc(message)}</p>
+    <div class="confirm-dialog-actions">
+      <button type="button" class="ghost-btn" data-cancel>Cancel</button>
+      <button type="button" class="${danger ? 'confirm-danger-btn' : 'confirm-ok-btn'}" data-confirm>${esc(confirmLabel)}</button>
+    </div>
+  `;
+  dialog.querySelectorAll('[data-cancel]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
+  dialog.querySelector('[data-confirm]').addEventListener('click', async () => {
+    dialog.close();
+    await onConfirm();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 async function refresh() {
@@ -155,6 +184,7 @@ function detail(p) {
         </div>
         <div class="detail-tools">
           <button type="button" class="ghost-btn" data-action="pin" data-id="${p.id}">${p.pinned ? 'Unpin' : 'Pin'}</button>
+          <button type="button" class="ghost-btn danger-ghost" data-action="reset-project" data-id="${p.id}">Reset</button>
           <button type="button" class="ghost-btn danger-ghost" data-action="archive" data-id="${p.id}">${p.archived ? 'Unarchive' : 'Archive'}</button>
         </div>
       </div>
@@ -167,6 +197,16 @@ function detail(p) {
       ${p.plan ? `<section><h3>Build plan</h3><pre>${esc(p.plan)}</pre><small>Approval is a human decision. Review this plan before approving.</small></section>` : ''}
       ${p.verification ? `<section><h3>Verification checklist</h3><pre>${esc(p.verification)}</pre><small>Confirm the evidence yourself before marking verified.</small></section>` : ''}
       <section><h3>Deliverables</h3>${p.deliverables.length ? p.deliverables.map(d => `<details><summary>${esc(d.title)}</summary><pre>${esc(d.content)}</pre></details>`).join('') : '<p class="muted">Completed step output will appear here.</p>'}</section>
+      <section>
+        <details class="blackboard-panel">
+          <summary><strong>Project blackboard &amp; policy (optional JSON)</strong></summary>
+          <p class="muted" style="margin:6px 0 8px;font-size:13px">Optional per-project constraints, execution policy, and decisions JSON.</p>
+          <textarea id="blackboard-json" class="blackboard-textarea" rows="8" aria-label="Project blackboard JSON">${esc(JSON.stringify(p.blackboard || { schemaVersion: 1, goal: p.idea, constraints: [], policy: { requireHumanApproval: true, allowShellCommands: false, maxParallelSteps: 3, allowedPaths: [] }, decisions: [], artifacts: [] }, null, 2))}</textarea>
+          <div class="actions" style="margin-top:8px">
+            <button type="button" data-action="save-blackboard" data-id="${p.id}">Save blackboard</button>
+          </div>
+        </details>
+      </section>
       <section><h3>Stage history</h3><div class="history">${p.history.map(h => `<span>${esc(h.stage)} <small>${relative(h.at)}</small></span>`).join('')}</div></section>
     </div>`;
 }
@@ -310,13 +350,14 @@ function render() {
   if (projectSlot && p) {
     const projectId = p.id;
     const query = `?projectId=${encodeURIComponent(projectId)}`;
-    const mounted = mountEngineFor(projectSlot, `project:${projectId}`, {
+    const mounted = mountEngineFor(projectSlot, `build:project:${projectId}`, {
       title: 'Update Project',
-      scope: 'build:' + projectId,
+      scope: `build:project:${projectId}`,
       tools: [callbackControl('project', projectId)],
       placeholder: 'Describe a change, attach files, or ask the agent...',
       load: () => api(`/api/chat${query}`),
-      send: (text, replyTo, opts = {}) => api('/api/chat', { projectId, text, replyTo, ...opts }),
+      send: (text, replyTo, opts = {}) => api('/api/chat', { projectId, text, replyTo, attachments: opts.attachments, mode: opts.mode, node: opts.node }, { signal: opts.signal }),
+      stop: () => api('/api/chat/stop', { projectId }),
       retry: id => api('/api/chat/retry', { projectId, id }),
       edit: (id, text) => api('/api/chat/edit', { projectId, id, text }),
       clear: () => api('/api/chat/clear', { projectId })
@@ -338,7 +379,8 @@ function render() {
       showTitle: false,
       placeholder: 'Send a message to discuss your idea, or draft a spec when you are ready...',
       load: () => api('/api/chat'),
-      send: (text, replyTo, opts = {}) => api('/api/chat', { text, replyTo, ...opts }),
+      send: (text, replyTo, opts = {}) => api('/api/chat', { text, replyTo, attachments: opts.attachments, mode: opts.mode, node: opts.node }, { signal: opts.signal }),
+      stop: () => api('/api/chat/stop', {}),
       retry: id => api('/api/chat/retry', { id }),
       edit: (id, text) => api('/api/chat/edit', { id, text }),
       clear: () => api('/api/chat/clear', {}),
@@ -489,31 +531,87 @@ app.addEventListener('click', async e => {
     return;
   }
 
-  if (busy) return;
-  busy = true;
-  notice = '';
-  openMenuId = null;
-  render();
-  try {
-    if (a === 'pin') await api(`/api/projects/${b.dataset.id}/pin`, {});
-    if (a === 'archive') {
-      await api(`/api/projects/${b.dataset.id}/archive`, {});
-      if (selected === b.dataset.id) selected = null;
+  if (a === 'save-blackboard') {
+    const raw = document.querySelector('#blackboard-json')?.value || '';
+    try {
+      const parsed = JSON.parse(raw);
+      await api(`/api/projects/${b.dataset.id}/blackboard`, parsed, { method: 'PUT' });
+      notice = 'Blackboard policy saved.';
+      await refresh();
+    } catch (err) {
+      notice = err.message || 'Invalid blackboard JSON.';
+      render();
     }
-    if (a === 'quick-spec') {
-      await api(`/api/projects/${b.dataset.id}/generate`, { kind: 'spec' });
-      selected = b.dataset.id;
-    }
-    if (a === 'generate') await api(`/api/projects/${selected}/generate`, { kind: b.dataset.kind });
-    if (a === 'advance') await api(`/api/projects/${selected}/advance`, { stage: b.dataset.stage });
-    if (['retry', 'delete', 'undo'].includes(a)) await api(`/api/steps/${b.dataset.id}/${a}`, {});
-    await refresh();
-  } catch (err) {
-    notice = err.message;
-  } finally {
-    busy = false;
-    render();
+    return;
   }
+
+  const runAction = async () => {
+    if (busy) return;
+    busy = true;
+    notice = '';
+    openMenuId = null;
+    render();
+    try {
+      if (a === 'pin') await api(`/api/projects/${b.dataset.id}/pin`, {});
+      if (a === 'archive') {
+        await api(`/api/projects/${b.dataset.id}/archive`, {});
+        if (selected === b.dataset.id) selected = null;
+      }
+      if (a === 'reset-project') {
+        await api(`/api/projects/${b.dataset.id}/reset`, {});
+      }
+      if (a === 'quick-spec') {
+        await api(`/api/projects/${b.dataset.id}/generate`, { kind: 'spec' });
+        selected = b.dataset.id;
+      }
+      if (a === 'generate') await api(`/api/projects/${selected}/generate`, { kind: b.dataset.kind });
+      if (a === 'advance') await api(`/api/projects/${selected}/advance`, { stage: b.dataset.stage });
+      if (['retry', 'delete', 'undo'].includes(a)) await api(`/api/steps/${b.dataset.id}/${a}`, {});
+      await refresh();
+    } catch (err) {
+      notice = err.message;
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+
+  if (a === 'archive') {
+    const target = state.projects.find(x => x.id === b.dataset.id);
+    confirmModal({
+      title: target?.archived ? 'Unarchive project?' : 'Archive project?',
+      message: target?.archived
+        ? `Restore "${target.name}" back to the active Projects view?`
+        : `Move "${target?.name || 'this project'}" to Archived? You can restore it later.`,
+      confirmLabel: target?.archived ? 'Unarchive' : 'Archive',
+      danger: !target?.archived,
+      onConfirm: runAction,
+    });
+    return;
+  }
+  if (a === 'reset-project') {
+    const target = state.projects.find(x => x.id === b.dataset.id);
+    confirmModal({
+      title: 'Reset project to Idea?',
+      message: `Reset "${target?.name || 'this project'}" back to Idea? This clears its spec, build plan, deliverables, and queued steps.`,
+      confirmLabel: 'Reset project',
+      danger: true,
+      onConfirm: runAction,
+    });
+    return;
+  }
+  if (a === 'advance' && ['Approved', 'Building', 'Verified'].includes(b.dataset.stage)) {
+    const labels = {
+      Approved: ['Approve build plan?', 'Approve this build plan and unlock implementation?', 'Approve plan'],
+      Building: ['Execute build plan?', 'Start building this project? Queued steps will execute under the project policy.', 'Start building'],
+      Verified: ['Mark project verified?', 'Confirm you reviewed the verification checklist and mark this project live?', 'Mark verified'],
+    };
+    const [title, message, confirmLabel] = labels[b.dataset.stage];
+    confirmModal({ title, message, confirmLabel, onConfirm: runAction });
+    return;
+  }
+
+  await runAction();
 });
 
 window.addEventListener('keydown', e => {

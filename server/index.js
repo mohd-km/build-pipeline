@@ -8,6 +8,7 @@ import {generate, transition, route, chatReply} from './engine.js';
 import {mountChat} from './chat.js';
 import {verifyFiles, checkOutputClaims} from './result-gate.js';
 import {checkPreTool} from './steward-hook.js';
+import {defaultBlackboard, validateBlackboard} from './blackboard.js';
 import { tmpdir } from 'node:os';
 import { localFeatures } from './local-features.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), demo=process.argv.includes('--demo'), data=path.join(root,'data'), file=path.join(data,'projects.json');
@@ -44,6 +45,9 @@ app.post('/api/projects/:id/generate',wrap(async req=>{const p=project(req.param
 app.post('/api/projects/:id/advance',wrap(req=>{const p=project(req.params.id),target=req.body.stage;if(target==='Approved'){if(p.stage!=='Spec'||!p.plan)throw new Error('Generate a plan first');p.approved=true;}if(target==='Verified'){if(p.stage!=='Building'||!p.verification)throw new Error('Generate a verification checklist first');if(state.steps.some(s=>s.projectId===p.id&&s.status!=='Completed'&&(!s.deletedAt||Date.now()-s.deletedAt<8000)))throw new Error('Finish or remove outstanding steps first');p.verificationReviewed=true;}transition(p,target);save();return p;}));
 app.post('/api/projects/:id/pin',wrap(req=>{const p=project(req.params.id);p.pinned=req.body?.pinned===undefined?!p.pinned:Boolean(req.body.pinned);p.updatedAt=Date.now();save();return p;}));
 app.post('/api/projects/:id/archive',wrap(req=>{const p=project(req.params.id);p.archived=req.body?.archived===undefined?!p.archived:Boolean(req.body.archived);if(p.archived)p.pinned=false;p.updatedAt=Date.now();save();return p;}));
+app.post('/api/projects/:id/reset',wrap(req=>{const p=project(req.params.id);p.stage='Idea';p.spec='';p.plan='';p.verification='';p.verificationReviewed=false;p.approved=false;p.deliverables=[];p.history=[{stage:'Idea',at:Date.now()}];state.steps=state.steps.filter(s=>s.projectId!==p.id);p.updatedAt=Date.now();save();return p;}));
+app.get('/api/projects/:id/blackboard',wrap(req=>{const p=project(req.params.id);return p.blackboard||defaultBlackboard(p);}));
+app.put('/api/projects/:id/blackboard',wrap(req=>{const p=project(req.params.id);p.blackboard=validateBlackboard(req.body,p);p.updatedAt=Date.now();save();return p.blackboard;}));
 let active=0; const maxParallel=3;
 function pump(){while(active<maxParallel){const s=state.steps.find(x=>x.status==='Queued');if(!s)break;active++;s.status='Running';save();(async()=>{try{const p=project(s.projectId);s.output=await generate('implementation',p,{demo,step:s.title});s.status='Completed';p.deliverables.push({stepId:s.id,title:s.title,content:s.output});}catch(e){s.status='Failed';s.error=e.message;}finally{active--;save();pump();}})();}}
 app.post('/api/projects/:id/steps',wrap(req=>{const p=project(req.params.id);if(p.stage!=='Building'||!p.approved)throw new Error('Approve the plan and start building first');const titles=req.body.titles;if(!Array.isArray(titles)||!titles.length||titles.length>10||titles.some(t=>typeof t!=='string'||!t.trim()||t.length>200))throw new Error('Provide one to ten step titles');const added=titles.map(title=>({id:randomUUID(),projectId:p.id,title:title.trim(),status:'Queued',createdAt:Date.now(),complexity:route(title)}));state.steps.push(...added);save();pump();return added;}));

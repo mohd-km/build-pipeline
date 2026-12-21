@@ -180,3 +180,28 @@
 .input-engine-edited { font-style: normal; opacity: 0.82; }
 .input-engine-empty { color: var(--ink-muted, #737370); margin: auto; }
 .dark .input-engine .input-engine-meta button.input-engine-retry, .dark .input-engine-tick[data-delivery="failed"], .dark .input-engine-error { color: #fca5a5 !important; }
+.input-engine-route-wrap { position: relative; }
+.input-engine-route-btn {
+  min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--chat-border);
+  background: var(--chat-surface); color: var(--chat-text); font-size: 13px; font-weight: 600;
+}
+.input-engine-route-popover {
+  position: absolute; bottom: 42px; left: 0; z-index: 40; min-width: 220px; padding: 10px 12px;
+  border-radius: 12px; background: var(--chat-surface); border: 1px solid var(--chat-border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16); display: flex; flex-direction: column; gap: 8px;
+}
+.input-engine-route-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; }
+.input-engine-seg { display: inline-flex; padding: 2px; border-radius: 999px; border: 1px solid var(--chat-border); background: var(--bg-subtle, #f4f4f2); }
+.input-engine-seg button { min-height: 26px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: 600; }
+.input-engine-seg button.is-active { background: var(--chat-surface); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+.input-engine button.input-engine-stop {
+  background: #fef2f2; color: #b91c1c; border: 1px solid #dc2626; border-radius: 8px; padding: 6px 14px; font-weight: 600;
+}
+.input-engine button.input-engine-stop:hover { background: #dc2626; color: #fff; }
+.input-engine-confirm-modal {
+  max-width: 420px; width: calc(100vw - 32px); border: 1px solid var(--chat-border); border-radius: 14px;
+  padding: 18px 20px; background: var(--chat-surface); color: var(--chat-text); box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+}
+.input-engine-confirm-modal h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.input-engine-confirm-modal p { margin: 0 0 14px; font-size: 0.92rem; opacity: 0.85; }
+.input-engine-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }

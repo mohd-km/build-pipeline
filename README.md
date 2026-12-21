@@ -22,7 +22,9 @@ Open the local address printed in the terminal. Demo mode uses fictional project
 - **Centered New project modal**: tap `+` to open the brainstorm composer with a yellow Brainstorm lightbulb (full-screen conversation), red Close button, `+` file attachment picker, `Auto` / `Fast` / `Think` answer depth selector, `Draft spec` action and `Send`.
 - **Search, compact sort and glowing-dot filters**: wide search bar paired with compact lowercase sorting (`latest updated`, `name a-z`) and a single row of lowercase status pills (`all`, `live` green, `building` blue, `draft` yellow, `pinned` violet). Draft projects stay out of the main view and appear only when `draft` is selected.
 - **Monochrome card menu**: open the `...` menu on any card to pin, open, draft a spec, or archive (red kept on Archive).
-- **Unified Input Engine**: attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks. Outside demo mode, chat and generation both use your configured local coding CLI (`claude`, `codex`, `gemini`) or an LLM API key / Ollama.
+- **Option A Input Engine with per-project scoped chat isolation**: stay on `Auto` by default or opt into `Fast`/`Think` and `Cloud`/`PC` per project (`scopeKey: build:project:<id>` vs `build:new`), cancel any in-flight turn cleanly with the live **Stop** button (`POST /api/chat/stop`), attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks. Outside demo mode, chat and generation both use your configured local coding CLI (`claude`, `codex`, `gemini`) or an LLM API key / Ollama.
+- **Custom confirmation modals on crucial actions**: accessible in-app `<dialog>` modals guard plan approval/execution, archiving, resetting a project back to Idea, and clearing chat history (zero native browser `confirm()` dialogs).
+- **Optional per-project JSON blackboard & policy schema**: each project supports an optional validated JSON blackboard (`GET/PUT /api/projects/:id/blackboard`) storing `goal`, `constraints`, `policy` (`requireHumanApproval`, `allowShellCommands`, `maxParallelSteps`, `allowedPaths`), `decisions`, and `artifacts`.
 - **Build Queue**: switch to **Queue** in the top bar to review pending plans, fold or expand status groups, jump straight to a project from any step badge, or ask the agent about a specific step.
 
 ## Set up providers
@@ -79,15 +81,14 @@ flowchart LR
   D --> E[Verification Checklist & Shipped Build]
 ```
 
-## Part of the Digital Brain Architecture
+## Interconnections with sibling Digital Brain tools
 
-[Digital Brain Architecture](https://brain.mohammed-km.in/) maps both workflows.
+Each open-source repository runs independently on your machine, and wires cleanly into sibling tools when you want a connected workflow:
 
-[Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds.
-
-In the connected system, one tap on the Three-Bar Pulse button in [Input Engine](https://input.mohammed-km.in/) morphs in-place into the [Live Voice Assistant](https://talk.mohammed-km.in/) liquid-silver WebRTC orb with active app context preloaded, while [Call Agent](https://call.mohammed-km.in/) handles three-lane PSTN phone calls with unified call + WhatsApp contact memory.
-
-Each open-source edition runs independently.
+- **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): Shares the Option A routing UX (`Auto` + opt-in `Fast`/`Think` & `Cloud`/`PC`), per-project `scopeKey` (`build:project:<id>`) chat isolation, in-flight `Stop` hook, and custom confirmation modals.
+- **[Personal Agent Memory Hub](https://github.com/mohd-km/memory-hub)** ([demo](https://hub.mohammed-km.in)): Point both apps' `LOCAL_HUB_DIR` at the same folder to share the Local Hub task board, quick-task routing, and Idea Recommendation Engine across Memory, Build, and Research.
+- **[Deep Research Report Desk](https://github.com/mohd-km/research-desk)** ([demo](https://desk.mohammed-km.in)): Promote completed research briefs directly into Build Pipeline project specs via shared `LOCAL_HUB_DIR` routing or attached Markdown reports.
+- **[Multi-Node Agent Engine](https://github.com/mohd-km/agent-engine)** ([demo](https://engine.mohammed-km.in)): Supplies multi-provider CLI failover, quota-aware routing, and optional cloud/PC worker dispatch (`nodes.json`) for heavy build steps.
 
 Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
 
