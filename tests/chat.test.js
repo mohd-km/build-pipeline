@@ -118,3 +118,61 @@ test('chat supports attachments, editing sent messages, and one-tap retry', asyn
   assert.ok(edited.messages[0].editedAt);
   assert.match(edited.messages[1].text, /Updated spec prompt/);
 });
+
+test('chat enforces scopeKey isolation, Option A node routing, and /api/chat/stop', async t => {
+  const app = express();
+  app.use(express.json());
+  const state = { projects: [{ id: 'p1' }, { id: 'p2' }], steps: [] };
+  const calls = [];
+  let releaseSlow;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  mountChat(app, {
+    state,
+    save() {},
+    project(id) {
+      const match = state.projects.find(p => p.id === id);
+      if (!match) throw new Error('Project not found');
+      return match;
+    },
+    async reply(text, _context, _project, options) {
+      calls.push({ text, mode: options?.mode, node: options?.node, scopeKey: options?.scopeKey });
+      if (text === 'hang') {
+        await new Promise((resolve, reject) => {
+          releaseSlow = resolve;
+          markStarted();
+          options?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })), { once: true });
+        });
+      }
+      return `Done (${options?.mode}/${options?.node})`;
+    }
+  });
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const post = async (path, body, status = 200) => {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    assert.equal(res.status, status);
+    return res.json();
+  };
+
+  const ok = await post('/api/chat', { projectId: 'p1', scopeKey: 'build:p1', mode: 'think', node: 'pc', text: 'Plan build' });
+  assert.equal(ok.messages.length, 2);
+  assert.equal(calls[0].node, 'pc');
+  assert.equal(calls[0].scopeKey, 'build:p1');
+
+  await post('/api/chat', { projectId: 'p1', scopeKey: 'build:p2', text: 'Cross bleed' }, 400);
+  await post('/api/chat', { projectId: 'p1', node: 'jupiter', text: 'Bad node' }, 400);
+
+  const pending = post('/api/chat', { projectId: 'p1', scopeKey: 'build:p1', text: 'hang' });
+  await started;
+  const stopRes = await post('/api/chat/stop', { projectId: 'p1', scopeKey: 'build:p1' });
+  assert.deepEqual(stopRes, { stopped: true, scopeKey: 'build:p1', hadActive: true });
+  const stoppedChat = await pending;
+  assert.equal(stoppedChat.stopped, true);
+  if (releaseSlow) releaseSlow();
+});

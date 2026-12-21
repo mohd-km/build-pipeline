@@ -4,6 +4,7 @@ const MAX_TEXT = 10000;
 const MAX_ATTACHMENTS = 4;
 const MAX_ATTACHMENT_TEXT = 20000;
 const MODES = new Set(['auto', 'fast', 'think']);
+const NODES = new Set(['auto', 'cloud', 'pc']);
 
 // Attachments are small local files. Text content travels with the prompt;
 // other files are listed by name so the agent knows they exist.
@@ -37,9 +38,28 @@ function withAttachments(text, attachments = []) {
 
 export function mountChat(app, { state, project, save, reply }) {
   const histories = state.chats ??= {};
+  const inFlight = new Map();
 
   function scope(projectId) {
     return projectId === undefined || projectId === null ? 'new' : `project:${project(projectId).id}`;
+  }
+
+  function expectedScopeKey(projectId) {
+    return projectId === undefined || projectId === null ? 'build:new' : `build:${project(projectId).id}`;
+  }
+
+  function validateScopeKey(projectId, scopeKey) {
+    const expected = expectedScopeKey(projectId);
+    if (scopeKey !== undefined && scopeKey !== null && String(scopeKey).trim() !== expected) {
+      throw new Error(`Scope key mismatch: expected ${expected}.`);
+    }
+    return expected;
+  }
+
+  function validateNode(node = 'auto') {
+    const clean = String(node || 'auto').trim().toLowerCase();
+    if (!NODES.has(clean)) throw new Error('Choose auto, cloud or pc.');
+    return clean;
   }
 
   function handle(fn) {
@@ -83,24 +103,37 @@ export function mountChat(app, { state, project, save, reply }) {
 
   // Produces the assistant answer for a stored user message. A failed reply
   // leaves the message marked failed so the person can retry with one tap.
-  async function answer(key, messages, user, projectId) {
+  async function answer(key, messages, user, projectId, scopeKey) {
     const context = contextFor(messages, user.replyTo);
+    const controller = new AbortController();
+    const prev = inFlight.get(scopeKey);
+    if (prev) prev.abort(new Error('Superseded by a newer message.'));
+    inFlight.set(scopeKey, controller);
     let text;
     let failure;
     try {
-      text = await reply(withAttachments(user.text, user.attachments), context,
-        projectId === undefined || projectId === null ? undefined : project(projectId), { mode: user.mode || 'auto' });
+      text = await reply(
+        withAttachments(user.text, user.attachments),
+        context,
+        projectId === undefined || projectId === null ? undefined : project(projectId),
+        { mode: user.mode || 'auto', node: user.node || 'auto', scopeKey, signal: controller.signal }
+      );
+      if (controller.signal.aborted) {
+        throw Object.assign(new Error('Stopped by user.'), { name: 'AbortError' });
+      }
     } catch (error) {
       failure = error;
+    } finally {
+      if (inFlight.get(scopeKey) === controller) inFlight.delete(scopeKey);
     }
     if (histories[key] !== messages) {
       throw Object.assign(new Error('History was cleared while the reply was being prepared.'), { status: 409 });
     }
     if (failure) {
       user.status = 'failed';
-      user.error = failure.message || 'The agent did not answer.';
+      user.error = failure.name === 'AbortError' ? 'Stopped by user.' : (failure.message || 'The agent did not answer.');
       persist();
-      return { messages, error: user.error };
+      return { messages, error: user.error, stopped: failure.name === 'AbortError' };
     }
     user.status = 'delivered';
     delete user.error;
@@ -114,10 +147,22 @@ export function mountChat(app, { state, project, save, reply }) {
     return { messages: histories[scope(req.query.projectId)] ?? [] };
   }));
 
+  app.post('/api/chat/stop', handle(req => {
+    const { projectId, scopeKey } = req.body || {};
+    const cleanScope = validateScopeKey(projectId, scopeKey);
+    const controller = inFlight.get(cleanScope);
+    if (!controller) return { stopped: true, scopeKey: cleanScope, hadActive: false };
+    controller.abort(new Error('Stopped by user.'));
+    inFlight.delete(cleanScope);
+    return { stopped: true, scopeKey: cleanScope, hadActive: true };
+  }));
+
   app.post('/api/chat', handle(async req => {
-    const { projectId, replyTo, mode = 'auto' } = req.body;
+    const { projectId, replyTo, mode = 'auto', node = 'auto', scopeKey } = req.body;
     const text = checkText(req.body.text);
     if (!MODES.has(mode)) throw new Error('Choose auto, fast or think.');
+    const cleanNode = validateNode(node);
+    const cleanScope = validateScopeKey(projectId, scopeKey);
     const attachments = cleanAttachments(req.body.attachments);
 
     const key = scope(projectId);
@@ -126,25 +171,27 @@ export function mountChat(app, { state, project, save, reply }) {
       throw new Error('That message is no longer in this history.');
     }
 
-    const user = { id: randomUUID(), role: 'user', text, replyTo: replyTo ?? undefined, mode, createdAt: Date.now(), status: 'sending' };
+    const user = { id: randomUUID(), role: 'user', text, replyTo: replyTo ?? undefined, mode, node: cleanNode, scopeKey: cleanScope, createdAt: Date.now(), status: 'sending' };
     if (attachments.length) user.attachments = attachments;
     messages.push(user);
-    return answer(key, messages, user, projectId);
+    return answer(key, messages, user, projectId, cleanScope);
   }));
 
   app.post('/api/chat/retry', handle(async req => {
-    const { projectId, id } = req.body;
+    const { projectId, id, scopeKey } = req.body;
+    const cleanScope = validateScopeKey(projectId, scopeKey);
     const key = scope(projectId);
     const messages = histories[key] ?? [];
     const user = messages.find(message => message.id === id && message.role === 'user');
     if (!user) throw new Error('That message is no longer in this history.');
     if (user.status !== 'failed') throw new Error('Only failed messages can be retried.');
     user.status = 'sending';
-    return answer(key, messages, user, projectId);
+    return answer(key, messages, user, projectId, cleanScope);
   }));
 
   app.post('/api/chat/edit', handle(async req => {
-    const { projectId, id } = req.body;
+    const { projectId, id, scopeKey } = req.body;
+    const cleanScope = validateScopeKey(projectId, scopeKey);
     const text = checkText(req.body.text);
     const key = scope(projectId);
     const messages = histories[key] ?? [];
@@ -163,10 +210,13 @@ export function mountChat(app, { state, project, save, reply }) {
       if (messages[i].role === 'assistant' && messages[i].replyTo === user.id) messages.splice(i, 1);
     }
     user.status = 'sending';
-    return answer(key, messages, user, projectId);
+    return answer(key, messages, user, projectId, cleanScope);
   }));
 
   app.post('/api/chat/clear', handle(req => {
+    const cleanScope = validateScopeKey(req.body?.projectId, req.body?.scopeKey);
+    const activeCtrl = inFlight.get(cleanScope);
+    if (activeCtrl) { activeCtrl.abort(new Error('History cleared.')); inFlight.delete(cleanScope); }
     const key = scope(req.body.projectId);
     const previous = histories[key];
     delete histories[key];
