@@ -22,8 +22,19 @@ Open the local address printed in the terminal. Demo mode uses fictional project
 - **Centered New project modal**: tap `+` to open the brainstorm composer with a yellow Brainstorm lightbulb (full-screen conversation), red Close button, `+` file attachment picker, `Auto` / `Fast` / `Think` answer depth selector, `Draft spec` action and `Send`.
 - **Search, compact sort and glowing-dot filters**: wide search bar paired with compact lowercase sorting (`latest updated`, `name a-z`) and a single row of lowercase status pills (`all`, `live` green, `building` blue, `draft` yellow, `pinned` violet). Draft projects stay out of the main view and appear only when `draft` is selected.
 - **Monochrome card menu**: open the `...` menu on any card to pin, open, draft a spec, or archive (red kept on Archive).
-- **Unified Input Engine**: attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks. Outside demo mode, chat and generation both use your configured local coding CLI (`claude`, `codex`, `gemini`) or an LLM API key / Ollama.
+- **Option A Input Engine & universal Stop**: defaults to a clean `Auto` trigger and opens a 2-tap opt-in popover for **Mode** (`Auto` | `Fast` | `Think`) and **Node** (`Auto` | `Cloud` | `PC`). Every project chat is strictly isolated by `scopeKey` (`build:<projectId>` / `build:new`), and an in-flight **Stop** button aborts active turns cleanly via `POST /api/chat/stop`. Attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks.
+- **Custom confirmation modals**: crucial actions (**Approve / Execute plan**, **Queue build steps**, **Archive / Unarchive**, **Reset project**, and **Clear history**) are guarded by accessible in-app confirmation modals with zero native `alert`/`confirm` dialogs.
+- **Per-project JSON policy & blackboard**: each project stores an optional structured policy (`GET/PATCH /api/projects/:id/policy`) covering `autonomy` (`supervised` | `assisted` | `autonomous`), `spendCapUsd`, `approvalGates`, and `notes`, plus a guarded `POST /api/projects/:id/reset` endpoint.
 - **Build Queue**: switch to **Queue** in the top bar to review pending plans, fold or expand status groups, jump straight to a project from any step badge, or ask the agent about a specific step.
+
+## Connecting with sibling tools
+
+Build Pipeline runs standalone on localhost and connects cleanly with sibling open-source tools in the Digital Brain stack:
+- **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): shares the Option A composer contract (`Auto` default + opt-in `Fast`/`Think` & `Cloud`/`PC`, universal Stop, and `scopeKey` isolation).
+- **[Memory Hub](https://github.com/mohd-km/memory-hub)** ([demo](https://hub.mohammed-km.in)): shares the `LOCAL_HUB_DIR` quick-task board so build tasks route from Memory Hub straight into a new project draft.
+- **[Research Desk](https://github.com/mohd-km/research-desk)** ([demo](https://desk.mohammed-km.in)): turn validated deep research findings into a staged software specification and build plan.
+- **[Discord Agent Desk](https://github.com/mohd-km/discord-agent)** ([demo](https://discord.mohammed-km.in)): mirror project progress, build status, and approval gates into dedicated Discord project channels.
+- **[Multi-Node Agent Engine](https://github.com/mohd-km/agent-engine)** ([demo](https://engine.mohammed-km.in)): powers multi-provider failover and remote PC/cloud compute workers for parallel build steps.
 
 ## Set up providers
 

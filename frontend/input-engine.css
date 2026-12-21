@@ -180,3 +180,54 @@
 .input-engine-edited { font-style: normal; opacity: 0.82; }
 .input-engine-empty { color: var(--ink-muted, #737370); margin: auto; }
 .dark .input-engine .input-engine-meta button.input-engine-retry, .dark .input-engine-tick[data-delivery="failed"], .dark .input-engine-error { color: #fca5a5 !important; }
+
+/* Option A trigger, popover, universal Stop, custom confirmation modal, and policy panel */
+.input-engine-opta-wrap { position: relative; display: inline-flex; }
+.input-engine-opta-btn {
+  height: 32px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--border, #d8dad4); background: var(--surface, #fff); color: inherit;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.input-engine-opta-btn.is-opted { border-color: var(--accent, #0f766e); color: var(--accent, #0f766e); }
+.input-engine-opta-pop {
+  position: absolute; left: 0; bottom: 38px; z-index: 60;
+  min-width: 220px; padding: 10px 12px; border-radius: 12px;
+  background: var(--surface, #fff); border: 1px solid var(--border, #d4d6d0);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.input-engine-opta-pop[hidden] { display: none !important; }
+.input-engine-opta-group { display: flex; flex-direction: column; gap: 4px; }
+.input-engine-opta-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+.input-engine-seg { display: inline-flex; padding: 2px; border-radius: 999px; border: 1px solid var(--border, #d4d6d0); background: var(--subtle, #f4f4f1); }
+.input-engine-seg button { border: 0; background: transparent; color: inherit; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; opacity: 0.75; }
+.input-engine-seg button.is-active { background: var(--ink, #111); color: var(--bg, #fff); opacity: 1; }
+.input-engine-stop {
+  height: 34px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid #dc2626; background: #fef2f2; color: #dc2626;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.input-engine-stop[hidden] { display: none !important; }
+.input-engine-send[hidden] { display: none !important; }
+.input-engine-send.is-danger { background: #dc2626; color: #fff; }
+.bp-confirm-overlay {
+  position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, 0.48);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.bp-confirm-dialog {
+  width: min(440px, 100%); background: var(--surface, #fff); color: var(--ink, #111);
+  border: 1px solid var(--border, #d8dad4); border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24); padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.bp-confirm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bp-confirm-head h3 { margin: 0; font-size: 18px; }
+.bp-confirm-msg { margin: 0; font-size: 13.5px; line-height: 1.5; opacity: 0.85; }
+.bp-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.policy-panel { margin: 14px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border, #e2e4de); background: var(--subtle, #f7f7f4); }
+.policy-panel summary { font-weight: 600; cursor: pointer; font-size: 13.5px; }
+.policy-form { margin-top: 10px; display: grid; gap: 10px; }
+.policy-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.policy-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.policy-form input, .policy-form select, .policy-form textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border, #d8dad4); background: var(--surface, #fff); color: inherit; font-size: 13px; }
+@media (max-width: 600px) { .policy-row { grid-template-columns: 1fr; } }

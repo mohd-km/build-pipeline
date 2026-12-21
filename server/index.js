@@ -12,7 +12,36 @@ import { tmpdir } from 'node:os';
 import { localFeatures } from './local-features.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), demo=process.argv.includes('--demo'), data=path.join(root,'data'), file=path.join(data,'projects.json');
 fs.mkdirSync(data,{recursive:true});
-const sample=(name,idea,stage,ago)=>({id:randomUUID(),name,idea,stage,history:[{stage:'Idea',at:Date.now()-ago},...(stage==='Idea'?[]:[{stage:'Spec',at:Date.now()-ago/2}]),...(stage==='Building'?[{stage:'Approved',at:Date.now()-ago/3},{stage:'Building',at:Date.now()-ago/4}]:[])],spec:stage==='Idea'?'':'A focused application with a clear first-run flow and accessible interface.',plan:stage==='Building'?'Build the interface, add data storage, then verify the user journey.':'',approved:stage==='Building',deliverables:[]});
+const AUTONOMY_LEVELS = new Set(['supervised', 'assisted', 'autonomous']);
+export function defaultPolicy() {
+  return { autonomy: 'supervised', spendCapUsd: 0, approvalGates: ['execute_plan', 'archive', 'reset'], notes: '' };
+}
+export function normalizePolicy(patch = {}, current = defaultPolicy()) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Policy must be a JSON object');
+  const next = { ...defaultPolicy(), ...current };
+  if (patch.autonomy !== undefined) {
+    const val = String(patch.autonomy).trim().toLowerCase();
+    if (!AUTONOMY_LEVELS.has(val)) throw new Error('autonomy must be supervised, assisted, or autonomous');
+    next.autonomy = val;
+  }
+  if (patch.spendCapUsd !== undefined) {
+    const n = Number(patch.spendCapUsd);
+    if (!Number.isFinite(n) || n < 0) throw new Error('spendCapUsd must be a non-negative number');
+    next.spendCapUsd = Math.round(n);
+  }
+  if (patch.approvalGates !== undefined) {
+    if (!Array.isArray(patch.approvalGates) || patch.approvalGates.some(g => typeof g !== 'string' || !g.trim())) {
+      throw new Error('approvalGates must be an array of non-empty strings');
+    }
+    next.approvalGates = [...new Set(patch.approvalGates.map(g => g.trim().slice(0, 64)))];
+  }
+  if (patch.notes !== undefined) {
+    if (typeof patch.notes !== 'string' || patch.notes.length > 2000) throw new Error('notes must be a string under 2,000 characters');
+    next.notes = patch.notes.trim();
+  }
+  return next;
+}
+const sample=(name,idea,stage,ago)=>({id:randomUUID(),name,idea,stage,history:[{stage:'Idea',at:Date.now()-ago},...(stage==='Idea'?[]:[{stage:'Spec',at:Date.now()-ago/2}]),...(stage==='Building'?[{stage:'Approved',at:Date.now()-ago/3},{stage:'Building',at:Date.now()-ago/4}]:[])],spec:stage==='Idea'?'':'A focused application with a clear first-run flow and accessible interface.',plan:stage==='Building'?'Build the interface, add data storage, then verify the user journey.':'',approved:stage==='Building',deliverables:[],policy:defaultPolicy()});
 let state=demo?{projects:[sample('Garden notes','Track watering and plant care','Idea',3600000),sample('Reading shelf','Organize books and reading goals','Spec',86400000),sample('Team planner','Coordinate small team projects','Building',172800000)],steps:[]}:(fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{projects:[],steps:[]});
 function save(){if(!demo){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(state,null,2),{mode:0o600});fs.renameSync(tmp,file);}}
 if(demo){const live=sample('Recipe box','Save favourite recipes and plan the week','Building',345600000);live.verification='Main journey, validation and saved data checked by a person.';live.verificationReviewed=true;live.stage='Verified';live.history.push({stage:'Verified',at:Date.now()-7200000});live.pinned=true;state.projects.push(live);}
@@ -39,7 +68,10 @@ const project=id=>{const p=state.projects.find(x=>x.id===id);if(!p)throw new Err
 mountChat(app, { state, project, save, reply: (text, context, p, options = {}) => chatReply(text, context, p, { ...options, demo }) });
 const step=id=>{const s=state.steps.find(x=>x.id===id);if(!s)throw new Error('Step not found');return s;};
 const wrap=fn=>async(req,res)=>{try{res.json(await fn(req));}catch(e){res.status(400).json({error:e.message});}};
-app.post('/api/projects',wrap(req=>{const {name,idea}=req.body;if(typeof name!=='string'||typeof idea!=='string'||!name.trim()||!idea.trim()||name.length>120||idea.length>10000)throw new Error('Enter a name and idea');const p={id:randomUUID(),name:name.trim(),idea:idea.trim(),stage:'Idea',history:[{stage:'Idea',at:Date.now()}],spec:'',plan:'',approved:false,deliverables:[]};state.projects.push(p);save();return p;}));
+app.post('/api/projects',wrap(req=>{const {name,idea,policy}=req.body;if(typeof name!=='string'||typeof idea!=='string'||!name.trim()||!idea.trim()||name.length>120||idea.length>10000)throw new Error('Enter a name and idea');const p={id:randomUUID(),name:name.trim(),idea:idea.trim(),stage:'Idea',history:[{stage:'Idea',at:Date.now()}],spec:'',plan:'',approved:false,deliverables:[],policy:policy?normalizePolicy(policy):defaultPolicy()};state.projects.push(p);save();return p;}));
+app.get('/api/projects/:id/policy',wrap(req=>{const p=project(req.params.id);return p.policy||defaultPolicy();}));
+app.patch('/api/projects/:id/policy',wrap(req=>{const p=project(req.params.id);p.policy=normalizePolicy(req.body,p.policy||defaultPolicy());p.updatedAt=Date.now();save();return p.policy;}));
+app.post('/api/projects/:id/reset',wrap(req=>{const p=project(req.params.id);p.stage='Idea';p.spec='';p.plan='';p.verification='';p.verificationReviewed=false;p.approved=false;p.deliverables=[];p.history=[{stage:'Idea',at:Date.now()}];p.updatedAt=Date.now();state.steps=state.steps.filter(s=>s.projectId!==p.id);save();return p;}));
 app.post('/api/projects/:id/generate',wrap(async req=>{const p=project(req.params.id),kind=req.body.kind;if(!['spec','architecture','verification'].includes(kind))throw new Error('Unknown prompt');if(kind==='spec'&&p.stage!=='Idea'||kind==='architecture'&&p.stage!=='Spec'||kind==='verification'&&p.stage!=='Building')throw new Error('This action is unavailable at the current stage');const result=await generate(kind,p,{demo});if(kind==='spec'){p.spec=result;transition(p,'Spec');}if(kind==='architecture')p.plan=result;if(kind==='verification'){p.verification=result;p.verificationReviewed=false;}save();return p;}));
 app.post('/api/projects/:id/advance',wrap(req=>{const p=project(req.params.id),target=req.body.stage;if(target==='Approved'){if(p.stage!=='Spec'||!p.plan)throw new Error('Generate a plan first');p.approved=true;}if(target==='Verified'){if(p.stage!=='Building'||!p.verification)throw new Error('Generate a verification checklist first');if(state.steps.some(s=>s.projectId===p.id&&s.status!=='Completed'&&(!s.deletedAt||Date.now()-s.deletedAt<8000)))throw new Error('Finish or remove outstanding steps first');p.verificationReviewed=true;}transition(p,target);save();return p;}));
 app.post('/api/projects/:id/pin',wrap(req=>{const p=project(req.params.id);p.pinned=req.body?.pinned===undefined?!p.pinned:Boolean(req.body.pinned);p.updatedAt=Date.now();save();return p;}));

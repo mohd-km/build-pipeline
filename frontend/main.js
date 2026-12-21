@@ -1,7 +1,7 @@
 import { callbackControl, hubButton, ideaButton } from './workspace-ui.js';
 import './style.css';
 import './input-engine.css';
-import { mountInputEngine } from './input-engine.js';
+import { mountInputEngine, openConfirmModal } from './input-engine.js';
 import { statusFilters, sortOptions, projectStatus, updatedAt, filterProjects, nameFromIdea } from './project-filters.js';
 
 const app = document.querySelector('#app');
@@ -39,12 +39,13 @@ const relative = t => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} hr ago` : `${Math.floor(m / 1440)} days ago`;
 };
 
-async function api(url, body) {
+async function api(url, body, opts = {}) {
+  const method = opts.method || (body ? 'POST' : 'GET');
   const r = await fetch(url, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: body ? { 'content-type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(120000)
+    signal: opts.signal || AbortSignal.timeout(120000)
   });
   const d = await r.json();
   if (!r.ok) throw Error(d.error || 'Request failed');
@@ -155,11 +156,34 @@ function detail(p) {
         </div>
         <div class="detail-tools">
           <button type="button" class="ghost-btn" data-action="pin" data-id="${p.id}">${p.pinned ? 'Unpin' : 'Pin'}</button>
+          <button type="button" class="ghost-btn danger-ghost" data-action="reset" data-id="${p.id}">Reset</button>
           <button type="button" class="ghost-btn danger-ghost" data-action="archive" data-id="${p.id}">${p.archived ? 'Unarchive' : 'Archive'}</button>
         </div>
       </div>
       <h2>${esc(p.name)}</h2>
       <p>${esc(p.idea)}</p>
+      <details class="policy-panel">
+        <summary>Project policy &amp; blackboard (${esc(p.policy?.autonomy || 'supervised')} · $${Number(p.policy?.spendCapUsd || 0)} cap)</summary>
+        <form id="policy-form" class="policy-form" data-project-id="${p.id}">
+          <div class="policy-row">
+            <label>Autonomy
+              <select name="autonomy">
+                ${['supervised', 'assisted', 'autonomous'].map(v => `<option value="${v}" ${(p.policy?.autonomy || 'supervised') === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </label>
+            <label>Spend cap (USD)
+              <input type="number" name="spendCapUsd" min="0" step="1" value="${Number(p.policy?.spendCapUsd || 0)}" />
+            </label>
+          </div>
+          <label>Approval gates (comma-separated)
+            <input type="text" name="approvalGates" value="${esc((p.policy?.approvalGates || ['execute_plan', 'archive', 'reset']).join(', '))}" />
+          </label>
+          <label>Blackboard notes
+            <textarea name="notes" rows="2" placeholder="Constraints, invariants, or handoff notes...">${esc(p.policy?.notes || '')}</textarea>
+          </label>
+          <div><button type="submit" class="ghost-btn">Save policy</button></div>
+        </form>
+      </details>
       <div data-input-engine="project"></div>
       <div class="actions">${actions}</div>
       ${p.stage === 'Building' ? `<form id="steps"><label for="titles">Build steps <small>One per line; up to ten run with three at a time.</small></label><textarea id="titles" required placeholder="Build the interface&#10;Add data storage"></textarea><button type="submit" ${busy ? 'disabled' : ''}>Queue steps</button></form>` : ''}
@@ -309,17 +333,19 @@ function render() {
   const projectSlot = app.querySelector('[data-input-engine="project"]');
   if (projectSlot && p) {
     const projectId = p.id;
+    const scopeKey = 'build:' + projectId;
     const query = `?projectId=${encodeURIComponent(projectId)}`;
     const mounted = mountEngineFor(projectSlot, `project:${projectId}`, {
       title: 'Update Project',
-      scope: 'build:' + projectId,
+      scope: scopeKey,
       tools: [callbackControl('project', projectId)],
       placeholder: 'Describe a change, attach files, or ask the agent...',
       load: () => api(`/api/chat${query}`),
-      send: (text, replyTo, opts = {}) => api('/api/chat', { projectId, text, replyTo, ...opts }),
-      retry: id => api('/api/chat/retry', { projectId, id }),
-      edit: (id, text) => api('/api/chat/edit', { projectId, id, text }),
-      clear: () => api('/api/chat/clear', { projectId })
+      send: (text, replyTo, opts = {}) => api('/api/chat', { projectId, text, replyTo, attachments: opts.attachments, mode: opts.mode, node: opts.node, scopeKey }, { signal: opts.signal }),
+      stop: () => api('/api/chat/stop', { projectId, scopeKey }),
+      retry: id => api('/api/chat/retry', { projectId, id, scopeKey }),
+      edit: (id, text) => api('/api/chat/edit', { projectId, id, text, scopeKey }),
+      clear: () => api('/api/chat/clear', { projectId, scopeKey })
     });
     if (pendingPrompt) {
       mounted.api.setText(pendingPrompt);
@@ -338,10 +364,11 @@ function render() {
       showTitle: false,
       placeholder: 'Send a message to discuss your idea, or draft a spec when you are ready...',
       load: () => api('/api/chat'),
-      send: (text, replyTo, opts = {}) => api('/api/chat', { text, replyTo, ...opts }),
-      retry: id => api('/api/chat/retry', { id }),
-      edit: (id, text) => api('/api/chat/edit', { id, text }),
-      clear: () => api('/api/chat/clear', {}),
+      send: (text, replyTo, opts = {}) => api('/api/chat', { text, replyTo, attachments: opts.attachments, mode: opts.mode, node: opts.node, scopeKey: 'build:new' }, { signal: opts.signal }),
+      stop: () => api('/api/chat/stop', { scopeKey: 'build:new' }),
+      retry: id => api('/api/chat/retry', { id, scopeKey: 'build:new' }),
+      edit: (id, text) => api('/api/chat/edit', { id, text, scopeKey: 'build:new' }),
+      clear: () => api('/api/chat/clear', { scopeKey: 'build:new' }),
       actions: [{ label: 'Draft spec', run: createDraftSpec }]
     });
   } else if (!newModalOpen) {
@@ -364,16 +391,48 @@ app.addEventListener('change', e => {
 });
 
 app.addEventListener('submit', async e => {
+  if (e.target.id === 'policy-form') {
+    e.preventDefault();
+    if (busy) return;
+    const form = e.target;
+    const fd = new FormData(form);
+    const gates = String(fd.get('approvalGates') || '').split(',').map(x => x.trim()).filter(Boolean);
+    busy = true;
+    notice = '';
+    render();
+    try {
+      await api(`/api/projects/${form.dataset.projectId}/policy`, {
+        autonomy: String(fd.get('autonomy') || 'supervised'),
+        spendCapUsd: Number(fd.get('spendCapUsd') || 0),
+        approvalGates: gates,
+        notes: String(fd.get('notes') || ''),
+      }, { method: 'PATCH' });
+      notice = 'Project policy saved.';
+      await refresh();
+    } catch (err) {
+      notice = err.message;
+    } finally {
+      busy = false;
+      render();
+    }
+    return;
+  }
   if (e.target.id !== 'steps') return;
   e.preventDefault();
   if (busy) return;
+  const titles = document.querySelector('#titles').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!titles.length) return;
+  const confirmed = await openConfirmModal({
+    title: 'Queue build steps?',
+    message: `Start executing ${titles.length} build step(s) for this project?`,
+    confirmLabel: 'Queue steps',
+  });
+  if (!confirmed) return;
   busy = true;
   notice = '';
   render();
   try {
-    await api(`/api/projects/${selected}/steps`, {
-      titles: document.querySelector('#titles').value.split('\n').map(x => x.trim()).filter(Boolean)
-    });
+    await api(`/api/projects/${selected}/steps`, { titles });
     view = 'Queue';
     selected = null;
     await refresh();
@@ -490,6 +549,38 @@ app.addEventListener('click', async e => {
   }
 
   if (busy) return;
+  if (a === 'archive') {
+    const targetProj = state.projects.find(x => x.id === b.dataset.id);
+    const ok = await openConfirmModal({
+      title: targetProj?.archived ? 'Unarchive project?' : 'Archive project?',
+      message: targetProj?.archived
+        ? `Return "${targetProj.name}" to your active projects list?`
+        : `Archive "${targetProj?.name || 'this project'}"? You can restore it later from Show archived.`,
+      confirmLabel: targetProj?.archived ? 'Unarchive' : 'Archive',
+      danger: !targetProj?.archived,
+    });
+    if (!ok) return;
+  }
+  if (a === 'reset') {
+    const targetProj = state.projects.find(x => x.id === b.dataset.id);
+    const ok = await openConfirmModal({
+      title: 'Reset project to Idea?',
+      message: `Clear the spec, plan, verification checklist, and queued steps for "${targetProj?.name || 'this project'}"?`,
+      confirmLabel: 'Reset project',
+      danger: true,
+    });
+    if (!ok) return;
+  }
+  if (a === 'advance' && ['Approved', 'Building'].includes(b.dataset.stage)) {
+    const ok = await openConfirmModal({
+      title: b.dataset.stage === 'Approved' ? 'Approve build plan?' : 'Execute build plan?',
+      message: b.dataset.stage === 'Approved'
+        ? 'Confirm you have reviewed the build plan and approve moving forward.'
+        : 'Move this project into Building so build steps can be queued and executed?',
+      confirmLabel: b.dataset.stage === 'Approved' ? 'Approve plan' : 'Start building',
+    });
+    if (!ok) return;
+  }
   busy = true;
   notice = '';
   openMenuId = null;
@@ -499,6 +590,10 @@ app.addEventListener('click', async e => {
     if (a === 'archive') {
       await api(`/api/projects/${b.dataset.id}/archive`, {});
       if (selected === b.dataset.id) selected = null;
+    }
+    if (a === 'reset') {
+      await api(`/api/projects/${b.dataset.id}/reset`, {});
+      notice = 'Project reset to Idea stage.';
     }
     if (a === 'quick-spec') {
       await api(`/api/projects/${b.dataset.id}/generate`, { kind: 'spec' });

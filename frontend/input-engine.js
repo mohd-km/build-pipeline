@@ -18,8 +18,48 @@ const DELIVERY = {
 };
 
 const MODES = [['auto', 'Auto'], ['fast', 'Fast'], ['think', 'Think']];
+const NODES = [['auto', 'Auto'], ['cloud', 'Cloud'], ['pc', 'PC']];
 const MAX_FILES = 4;
 const TEXT_LIMIT = 20000;
+
+function formatOptionALabel(mode, node) {
+  const parts = [];
+  if (mode === 'fast') parts.push('Fast');
+  else if (mode === 'think') parts.push('Think');
+  if (node === 'cloud') parts.push('Cloud');
+  else if (node === 'pc') parts.push('PC');
+  return parts.length ? parts.join(' · ') : 'Auto';
+}
+
+export function openConfirmModal({ title = 'Confirm action', message = '', confirmLabel = 'Confirm', danger = false } = {}) {
+  return new Promise(resolve => {
+    const existing = document.getElementById('bp-confirm-overlay');
+    if (existing) existing.remove();
+    const overlay = el('div', { id: 'bp-confirm-overlay', class: 'bp-confirm-overlay' });
+    const cancelBtn = el('button', { type: 'button', class: 'input-engine-action', text: 'Cancel' });
+    const okBtn = el('button', { type: 'button', class: `input-engine-send${danger ? ' is-danger' : ''}`, text: confirmLabel });
+    const closeBtn = el('button', { type: 'button', class: 'input-engine-icon', 'aria-label': 'Close', text: '\u00d7' });
+    const card = el('div', { class: 'bp-confirm-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+      el('div', { class: 'bp-confirm-head' }, [el('h3', { text: title }), closeBtn]),
+      el('p', { class: 'bp-confirm-msg', text: message }),
+      el('div', { class: 'bp-confirm-actions' }, [cancelBtn, okBtn])
+    ]);
+    const finish = result => {
+      overlay.remove();
+      window.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+    const onKey = e => { if (e.key === 'Escape') finish(false); };
+    cancelBtn.addEventListener('click', () => finish(false));
+    closeBtn.addEventListener('click', () => finish(false));
+    overlay.addEventListener('click', e => { if (e.target === overlay) finish(false); });
+    okBtn.addEventListener('click', () => finish(true));
+    window.addEventListener('keydown', onKey);
+    overlay.append(card);
+    document.body.append(overlay);
+    okBtn.focus();
+  });
+}
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -57,6 +97,7 @@ export function mountInputEngine(host, {
   placeholder,
   load,
   send,
+  stop,
   retry,
   edit,
   clear,
@@ -67,11 +108,28 @@ export function mountInputEngine(host, {
   host.className = 'input-engine';
   host.replaceChildren();
 
+  let selectedMode = 'auto';
+  let selectedNode = 'auto';
+  let activeController = null;
+
   const input = el('textarea', { maxlength: '10000', rows: '3', 'aria-label': `${title} message`, placeholder });
   const fileInput = el('input', { type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabindex: '-1' });
   const attachButton = el('button', { type: 'button', class: 'input-engine-icon input-engine-attach', 'aria-label': 'Attach files', title: 'Attach files', html: ICONS.plus });
-  const modeSelect = el('select', { class: 'input-engine-mode', 'aria-label': 'Answer depth', title: 'Auto picks a quick or careful answer from your message' },
-    MODES.map(([value, label]) => el('option', { value, text: label })));
+  const optAButton = el('button', { type: 'button', class: 'input-engine-opta-btn', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', title: 'Routing mode and compute node', text: 'Auto' });
+  const modeButtons = MODES.map(([value, label]) => el('button', { type: 'button', 'data-mode': value, class: value === 'auto' ? 'is-active' : '', text: label }));
+  const nodeButtons = NODES.map(([value, label]) => el('button', { type: 'button', 'data-node': value, class: value === 'auto' ? 'is-active' : '', text: label }));
+  const optAPopover = el('div', { class: 'input-engine-opta-pop', hidden: true }, [
+    el('div', { class: 'input-engine-opta-group' }, [
+      el('span', { class: 'input-engine-opta-lbl', text: 'Mode' }),
+      el('div', { class: 'input-engine-seg', role: 'group', 'aria-label': 'Mode' }, modeButtons)
+    ]),
+    el('div', { class: 'input-engine-opta-group' }, [
+      el('span', { class: 'input-engine-opta-lbl', text: 'Node' }),
+      el('div', { class: 'input-engine-seg', role: 'group', 'aria-label': 'Node' }, nodeButtons)
+    ])
+  ]);
+  const optAWrap = el('div', { class: 'input-engine-opta-wrap' }, [optAButton, optAPopover]);
+  const stopButton = el('button', { type: 'button', class: 'input-engine-stop', hidden: true, text: 'Stop' });
   const sendButton = el('button', { type: 'submit', class: 'input-engine-send', text: 'Send' });
   const status = el('p', { class: 'input-engine-status', 'aria-live': 'polite' });
   const chips = el('div', { class: 'input-engine-chips', hidden: true });
@@ -82,9 +140,26 @@ export function mountInputEngine(host, {
   const actionButtons = actions.map(action => el('button', { type: 'button', class: 'input-engine-action', text: action.label }));
   const form = el('form', { class: 'input-engine-form' }, [
     quote, chips, input,
-    el('div', { class: 'input-engine-tools' }, [attachButton, fileInput, modeSelect, el('span', { class: 'input-engine-spacer' }), ...tools, ...actionButtons, sendButton]),
+    el('div', { class: 'input-engine-tools' }, [attachButton, fileInput, optAWrap, el('span', { class: 'input-engine-spacer' }), ...tools, ...actionButtons, stopButton, sendButton]),
     status
   ]);
+
+  function syncOptionA() {
+    optAButton.textContent = formatOptionALabel(selectedMode, selectedNode);
+    optAButton.classList.toggle('is-opted', selectedMode !== 'auto' || selectedNode !== 'auto');
+    modeButtons.forEach(b => b.classList.toggle('is-active', b.dataset.mode === selectedMode));
+    nodeButtons.forEach(b => b.classList.toggle('is-active', b.dataset.node === selectedNode));
+  }
+  optAButton.addEventListener('click', e => {
+    e.stopPropagation();
+    const opening = optAPopover.hidden;
+    optAPopover.hidden = !opening;
+    optAButton.setAttribute('aria-expanded', String(opening));
+  });
+  optAPopover.addEventListener('click', e => e.stopPropagation());
+  modeButtons.forEach(b => b.addEventListener('click', () => { selectedMode = b.dataset.mode; syncOptionA(); }));
+  nodeButtons.forEach(b => b.addEventListener('click', () => { selectedNode = b.dataset.node; syncOptionA(); }));
+  document.addEventListener('click', () => { optAPopover.hidden = true; optAButton.setAttribute('aria-expanded', 'false'); });
 
   const historyButton = el('button', { type: 'button', class: 'input-engine-history', 'aria-haspopup': 'dialog', html: `${ICONS.history}<span>History</span>` });
   const bar = el('div', { class: 'input-engine-bar' }, [showTitle ? el('strong', { text: title }) : el('span'), historyButton]);
@@ -186,22 +261,28 @@ export function mountInputEngine(host, {
     }
     clearButton.disabled = busy || !messages.length;
     sendButton.disabled = busy;
+    sendButton.hidden = busy;
+    stopButton.hidden = !busy;
   }
 
-  async function run(action) {
+  async function run(action, { abortable = false } = {}) {
     if (busy) return false;
     busy = true;
     status.textContent = '';
+    const controller = abortable ? new AbortController() : null;
+    if (controller) activeController = controller;
     render();
     try {
-      const result = await action();
+      const result = await action(controller?.signal);
       messages = result.messages || [];
-      if (result.error) status.textContent = 'The agent did not answer. Tap Retry to try again.';
+      if (result.stopped) status.textContent = 'Stopped';
+      else if (result.error) status.textContent = 'The agent did not answer. Tap Retry to try again.';
       return true;
     } catch (error) {
-      status.textContent = error.message;
+      status.textContent = error.name === 'AbortError' ? 'Stopped' : error.message;
       return false;
     } finally {
+      if (activeController === controller) activeController = null;
       busy = false;
       render();
     }
@@ -210,16 +291,29 @@ export function mountInputEngine(host, {
   async function deliver(item) {
     item.status = 'sending';
     render();
-    const ok = await run(() => send(item.text, item.replyTo, { attachments: item.attachments, mode: item.mode }));
+    const ok = await run(signal => send(item.text, item.replyTo, { attachments: item.attachments, mode: item.mode, node: item.node, scopeKey: scope, signal }), { abortable: true });
     if (ok) local = local.filter(entry => entry !== item);
     else {
       item.status = 'failed';
       item.error = status.textContent || 'Not delivered.';
-      status.textContent = '';
+      if (status.textContent !== 'Stopped') status.textContent = '';
     }
     render();
     return ok;
   }
+
+  stopButton.addEventListener('click', async () => {
+    if (activeController) {
+      activeController.abort();
+      activeController = null;
+    }
+    if (stop) {
+      try { await stop({ scopeKey: scope }); } catch {}
+    }
+    status.textContent = 'Stopped';
+    busy = false;
+    render();
+  });
 
   function retryMessage(message) {
     if (message.local) return deliver(message);
@@ -254,15 +348,16 @@ export function mountInputEngine(host, {
     historyButton.focus();
   });
   clearButton.addEventListener('click', async () => {
-    if (confirmation.hidden) {
-      confirmation.hidden = false;
-      clearButton.setAttribute('aria-label', 'Confirm clear history');
-      clearButton.title = 'Confirm clear history';
-      return;
-    }
+    const confirmed = await openConfirmModal({
+      title: 'Clear conversation history?',
+      message: 'Remove all messages in this project thread? Your project spec, plan, and steps stay intact.',
+      confirmLabel: 'Clear history',
+      danger: true,
+    });
+    if (!confirmed) return;
     resetConfirmation();
     local = [];
-    if (await run(clear)) { setQuote(); setEditing(); }
+    if (await run(() => clear({ scopeKey: scope }))) { setQuote(); setEditing(); }
   });
   quoteClose.addEventListener('click', () => {
     if (editing) { setEditing(); input.value = ''; }
@@ -298,7 +393,7 @@ export function mountInputEngine(host, {
       if (await run(() => edit(target.id, text))) { setEditing(); if (input.value.trim() === text) setComposerText(input, ''); }
       return;
     }
-    const item = { local: true, id: `local-${counter += 1}`, role: 'user', text, replyTo: quoted?.id, attachments: attachments.length ? attachments : undefined, mode: modeSelect.value, createdAt: Date.now() };
+    const item = { local: true, id: `local-${counter += 1}`, role: 'user', text, replyTo: quoted?.id, attachments: attachments.length ? attachments : undefined, mode: selectedMode, node: selectedNode, scopeKey: scope, createdAt: Date.now() };
     local.push(item);
     setComposerText(input, '');
     attachments = [];
