@@ -70,6 +70,20 @@ export async function checkShowcase(url) {
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
         };
       });
+      const links = page.locator('.mkm-secnav-link');
+      for (const link of await links.all()) {
+        const hash = await link.getAttribute('href');
+        await link.click();
+        await page.waitForFunction(hash => location.hash === hash &&
+          document.querySelector(hash).getBoundingClientRect().top >=
+          document.querySelector('.mkm-topbar').getBoundingClientRect().bottom - 1, hash, { timeout: 5000 });
+        await page.waitForFunction(hash => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === hash,
+          hash, { timeout: 5000 });
+      }
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForFunction(() => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === '#open-source');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForFunction(() => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === '#overview');
       const views = { projects: await layout() };
       await page.getByRole('button', { name: 'New project', exact: true }).click({ timeout: 5000 });
       await page.getByRole('dialog', { name: 'New project' }).waitFor();
