@@ -2,7 +2,7 @@
 
 Turn a rough idea into a specification, approve the plan and verify the build step by step.
 
-This standalone open-source edition is adapted from the private build workspace I use every day inside the [Personal Operating System](https://brain.mohammed-km.in). Private account layers, bridges and personal records were stripped out so you can run the core pipeline locally on your own machine.
+This standalone open-source edition is adapted from the private build workspace I use every day inside the [Digital Brain Architecture](https://brain.mohammed-km.in). Private account layers, bridges and personal records were stripped out so you can run the core pipeline locally on your own machine.
 
 [Try the demo](https://builder.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
@@ -29,7 +29,7 @@ Open the local address printed in the terminal. Demo mode uses fictional project
 
 ## Connecting with sibling tools
 
-Build Pipeline runs standalone on localhost and connects cleanly with sibling open-source tools in the Personal Operating System:
+Build Pipeline runs standalone on localhost and connects cleanly with sibling open-source tools in the Digital Brain:
 - **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): shares the Option A composer contract (`Auto` default + opt-in `Fast`/`Think` & `Cloud`/`PC`, universal Stop, and `scopeKey` isolation).
 - **[Memory Hub](https://github.com/mohd-km/memory-hub)** ([demo](https://hub.mohammed-km.in)): shares the `LOCAL_HUB_DIR` quick-task board so build tasks route from Memory Hub straight into a new project draft.
 - **[Research Desk](https://github.com/mohd-km/research-desk)** ([demo](https://desk.mohammed-km.in)): turn validated deep research findings into a staged software specification and build plan.
@@ -79,7 +79,7 @@ npm test
 npm run test:regression
 ```
 
-Open a pull request and rebase-merge it into `main`. Release from a fresh, clean `main` checkout that matches the remote tip. Use your deployment lock to run `node scripts/deploy.mjs` with the GitHub and Vercel CLIs already authenticated. In the Personal Operating System the lock is provided by `mkm-file-claims.cjs deploy`. Remove the merged feature branch and its checkout after verifying the release.
+Open a pull request and rebase-merge it into `main`. Release from a fresh, clean `main` checkout that matches the remote tip. Use your deployment lock to run `node scripts/deploy.mjs` with the GitHub and Vercel CLIs already authenticated. In the Digital Brain the lock is provided by `mkm-file-claims.cjs deploy`. Remove the merged feature branch and its checkout after verifying the release.
 
 Set `BUILD_SHOWCASE_PROJECT` to an existing Vercel link file (`.vercel/project.json`), `BUILD_SHOWCASE_URL` to the project's HTTPS alias, and optionally `BUILD_SHOWCASE_SCOPE` to its account or team. Set `BUILD_DEPLOY_TRAIL` to an absolute path ending in `deploy-trail.jsonl` in persistent local storage. Use the same path for each release. Keep the link file and trail out of Git.
 
@@ -107,9 +107,9 @@ flowchart LR
   D --> E[Verification Checklist & Shipped Build]
 ```
 
-## Part of the Personal Operating System
+## Part of the Digital Brain Architecture
 
-[Personal Operating System](https://brain.mohammed-km.in/) maps both workflows.
+[Digital Brain Architecture](https://brain.mohammed-km.in/) maps both workflows.
 
 [Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds.
 
@@ -117,11 +117,11 @@ In the connected system, one tap on the Three-Bar Pulse button in [Input Engine]
 
 Each open-source edition runs independently.
 
-The Personal Operating System combines portable Markdown context with independent tools for planning, routing, and verification.
+The Digital Brain Architecture combines portable Markdown context with independent tools for planning, routing, and verification.
 
 | Component | What it does in the system | Interactive Prototype | Open-Source Repo |
 |---|---|---|---|
-| **Personal Operating System** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
 | **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
 | **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your project notes | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
