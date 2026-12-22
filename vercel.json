@@ -1,0 +1,3 @@
+{
+  "buildCommand": "node scripts/guard-deploy-origin.mjs --vercel-build"
+}
