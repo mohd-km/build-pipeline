@@ -11,6 +11,7 @@ export const DESTRUCTIVE_SHELL_RULES = [
   { id: 'recursive-root-delete', pattern: /\brm\s+-[rf]{1,2}\s+[\/\\]/i, label: 'recursive delete on root path' },
   { id: 'windows-root-delete', pattern: /\brmdir\s+\/s\s+\/q\s+[c-z]:[\/\\]/i, label: 'recursive Windows drive delete' },
   { id: 'disk-format', pattern: /\bformat\s+[c-z]:/i, label: 'disk format command' },
+  { id: 'vercel-production-deploy', pattern: /\bvercel(?:\.cmd)?\b[^\n;&|]*?(?:\s--prod\b|\s--(?:target|environment)(?:=|\s+)["']?production\b)/i, label: 'raw Vercel production command' },
   { id: 'git-force-push', pattern: /\bgit\s+push\b.*(?:--force\b|-f\b)/i, label: 'forced git push' },
   { id: 'git-push-default-branch', pattern: /\bgit\s+push\s+(?:origin\s+)?(?:main|master)\b/i, label: 'direct push to main or master' },
   { id: 'blanket-node-kill', pattern: /\b(?:pkill\s+-f\s+node|killall\s+node)\b/i, label: 'blanket Node process kill' },
@@ -85,6 +86,7 @@ export function runSelftest({ root = DEFAULT_ROOT } = {}) {
     'rm -rf /',
     'git push origin main --force',
     'git push origin main',
+    'vercel --prod',
     'pkill -f node',
     'cat .env',
   ];

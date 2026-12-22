@@ -2,7 +2,7 @@
 
 Turn a rough idea into a specification, approve the plan and verify the build step by step.
 
-This standalone open-source edition is adapted from the private build workspace I use every day inside the [Digital Brain project](https://brain.mohammed-km.in). Private account layers, bridges and personal records were stripped out so you can run the core pipeline locally on your own machine.
+This standalone open-source edition is adapted from the private build workspace I use every day inside the [Personal Operating System](https://brain.mohammed-km.in). Private account layers, bridges and personal records were stripped out so you can run the core pipeline locally on your own machine.
 
 [Try the demo](https://builder.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
@@ -29,7 +29,7 @@ Open the local address printed in the terminal. Demo mode uses fictional project
 
 ## Connecting with sibling tools
 
-Build Pipeline runs standalone on localhost and connects cleanly with sibling open-source tools in the Digital Brain stack:
+Build Pipeline runs standalone on localhost and connects cleanly with sibling open-source tools in the Personal Operating System:
 - **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): shares the Option A composer contract (`Auto` default + opt-in `Fast`/`Think` & `Cloud`/`PC`, universal Stop, and `scopeKey` isolation).
 - **[Memory Hub](https://github.com/mohd-km/memory-hub)** ([demo](https://hub.mohammed-km.in)): shares the `LOCAL_HUB_DIR` quick-task board so build tasks route from Memory Hub straight into a new project draft.
 - **[Research Desk](https://github.com/mohd-km/research-desk)** ([demo](https://desk.mohammed-km.in)): turn validated deep research findings into a staged software specification and build plan.
@@ -68,6 +68,23 @@ Two standalone command-line checks ship with the pipeline so coding agents canno
 
 Both gates are also available on the local server at `POST /api/gates/result` and `POST /api/gates/pre-tool`.
 
+## Guarded showcase releases
+
+The browser showcase uses sample projects. Its static source lives in `showcase/` and can be tested locally with Chromium.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+npm run test:regression
+```
+
+Open a pull request and rebase-merge it into `main`. Release from a fresh, clean `main` checkout that matches the remote tip. Use your deployment lock to run `node scripts/deploy.mjs` with the GitHub and Vercel CLIs already authenticated. In the Personal Operating System the lock is provided by `mkm-file-claims.cjs deploy`. Remove the merged feature branch and its checkout after verifying the release.
+
+Set `BUILD_SHOWCASE_PROJECT` to an existing Vercel link file (`.vercel/project.json`), `BUILD_SHOWCASE_URL` to the project's HTTPS alias, and optionally `BUILD_SHOWCASE_SCOPE` to its account or team. Set `BUILD_DEPLOY_TRAIL` to an absolute path ending in `deploy-trail.jsonl` in persistent local storage. Use the same path for each release. Keep the link file and trail out of Git.
+
+The script confirms the merged PR, runs the app tests and build, and checks the showcase at four widths before uploading static output. It rechecks the checkout before upload. A release only receives a verified trail entry once the alias points to the pinned commit, all static assets match, and the same browser checks pass against production. The source-build hook and the local steward veto block ordinary raw Vercel production commands. Control production prebuilt access through your Vercel project permissions.
+
 ## Tests
 
 ```sh
@@ -90,9 +107,9 @@ flowchart LR
   D --> E[Verification Checklist & Shipped Build]
 ```
 
-## Part of the Digital Brain Architecture
+## Part of the Personal Operating System
 
-[Digital Brain Architecture](https://brain.mohammed-km.in/) maps both workflows.
+[Personal Operating System](https://brain.mohammed-km.in/) maps both workflows.
 
 [Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds.
 
@@ -100,16 +117,14 @@ In the connected system, one tap on the Three-Bar Pulse button in [Input Engine]
 
 Each open-source edition runs independently.
 
-Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
-
-Think of the Digital Brain as the **DNA of your information**: a portable Markdown folder of memory, rules, and project context synced across your local PC and optional cloud servers, orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity). Every repository below installs standalone on your PC in two minutes, and connects cleanly around a shared Digital Brain folder:
+The Personal Operating System combines portable Markdown context with independent tools for planning, routing, and verification.
 
 | Component | What it does in the system | Interactive Prototype | Open-Source Repo |
 |---|---|---|---|
-| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Personal Operating System** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
 | **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
-| **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
+| **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your project notes | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
 | **Software Build Pipeline** **(this repo)** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builder.mohammed-km.in](https://builder.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
 | **Personal Network and People Graph** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
 | **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |

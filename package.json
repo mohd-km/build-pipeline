@@ -11,13 +11,16 @@
     "result-gate": "node server/result-gate.js",
     "steward-hook": "node server/steward-hook.js",
     "setup": "node server/setup.js",
-    "worker": "node server/worker.js"
+    "worker": "node server/worker.js",
+    "prebuild": "node scripts/guard-deploy-origin.mjs",
+    "test:regression": "node --test tests/anti-regression.test.mjs && node scripts/check-showcase.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.21.2"
   },
   "devDependencies": {
+    "playwright": "1.66.1",
     "vite": "^6.1.0"
   },
   "engines": {
