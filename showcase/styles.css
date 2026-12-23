@@ -149,8 +149,9 @@ button {
 .hero-thesis {
   margin: 0 0 12px;
   max-width: 66ch;
-  font-size: 17px;
-  line-height: 1.6;
+  font-family: var(--mkm-sans);
+  font-size: 16px;
+  line-height: 1.65;
   color: var(--ink-secondary);
 }
 
@@ -1825,8 +1826,7 @@ button {
   box-sizing: border-box;
 }
 
-.hero .hero-thesis, .hero .hero-sub, .hero .hero-note { max-width: 912px; }
-.hero .hero-note { font-size: 16px; line-height: 1.6; }
+.hero .hero-thesis, .hero .hero-sub { max-width: 912px; }
 .surface-card, .tool-card { display: flex; flex-direction: column; min-width: 0; }
 
 .tool-actions {
