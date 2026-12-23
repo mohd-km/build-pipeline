@@ -45,7 +45,7 @@ export async function checkShowcase(url) {
           if (control.type === 'file') return [];
           const label = control.getAttribute('aria-label') || control.innerText || control.id || control.type;
           if (innerWidth <= 640 && control.matches('.mkm-secnav-link')) {
-            return control.scrollWidth > control.clientWidth + 1 ? [label] : [];
+            if (getComputedStyle(control).flex !== '0 0 auto') return [label];
           }
           if (box.left < -1 || box.right > clientWidth + 1) return [label];
           for (let parent = control.parentElement; parent; parent = parent.parentElement) {
@@ -96,13 +96,13 @@ export async function checkShowcase(url) {
           document.querySelector('.mkm-topbar').getBoundingClientRect().bottom - 1 &&
           document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === hash,
         { hash, cleanUrl, scrollTarget }, { timeout: 5000 });
-        if (width <= 640) {
-          await page.waitForFunction(() => {
-            const row = document.querySelector('.mkm-secnav-inner').getBoundingClientRect();
-            const pill = document.querySelector('.mkm-secnav-link.is-active').getBoundingClientRect();
-            return pill.left >= row.left - 1 && pill.right <= row.right + 1;
-          });
-        }
+        await page.waitForFunction(() => {
+          const slider = document.querySelector('.mkm-secnav-slider');
+          const marker = slider.getBoundingClientRect();
+          const pill = document.querySelector('.mkm-secnav-link.is-active').getBoundingClientRect();
+          return Number(getComputedStyle(slider).opacity) === 1 &&
+            ['x', 'y', 'width', 'height'].every(key => Math.abs(marker[key] - pill[key]) <= 1);
+        });
       }
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForFunction(() => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === '#open-source');
@@ -134,10 +134,9 @@ export async function checkShowcase(url) {
       assert.equal(header.position, 'sticky');
       assert.equal(header.top, 0);
       if (width <= 640) {
-        assert.equal(header.rows, 1, `${width}px section navigation row count`);
-        assert.equal(header.wrap, 'nowrap');
-        assert.equal(header.overflowX, 'auto');
-        assert.ok(header.height <= 115, `${width}px topbar height`);
+        assert.ok(header.rows > 1, 'Section navigation wraps');
+        assert.equal(header.wrap, 'wrap');
+        assert.equal(header.overflowX, 'visible');
       }
       assert.match(header.heading, /Caudex/);
       assert.match(header.body, /Inter/);
