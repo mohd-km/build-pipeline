@@ -44,6 +44,9 @@ export async function checkShowcase(url) {
           if (!box.width || !box.height || getComputedStyle(control).visibility !== 'visible') return [];
           if (control.type === 'file') return [];
           const label = control.getAttribute('aria-label') || control.innerText || control.id || control.type;
+          if (innerWidth <= 640 && control.matches('.mkm-secnav-link')) {
+            return control.scrollWidth > control.clientWidth + 1 ? [label] : [];
+          }
           if (box.left < -1 || box.right > clientWidth + 1) return [label];
           for (let parent = control.parentElement; parent; parent = parent.parentElement) {
             if (getComputedStyle(parent).overflowX === 'visible') continue;
@@ -60,11 +63,14 @@ export async function checkShowcase(url) {
         const bars = document.querySelectorAll('.mkm-topbar');
         const bar = bars[0];
         const nav = document.querySelector('.mkm-secnav-track');
+        const row = nav.closest('.mkm-secnav-inner');
+        const pillRows = new Set([...nav.querySelectorAll('.mkm-secnav-link')].map(link => link.offsetTop));
         window.scrollTo({ top: 600, behavior: 'instant' });
         await new Promise(requestAnimationFrame);
         return {
           count: bars.length, position: getComputedStyle(bar).position,
-          top: Math.round(bar.getBoundingClientRect().top), nav: getComputedStyle(nav).display, columns: getComputedStyle(nav).gridTemplateColumns,
+          top: Math.round(bar.getBoundingClientRect().top), height: bar.getBoundingClientRect().height,
+          rows: pillRows.size, wrap: getComputedStyle(nav).flexWrap, overflowX: getComputedStyle(row).overflowX,
           heading: getComputedStyle(document.querySelector('h1')).fontFamily,
           body: getComputedStyle(document.body).fontFamily,
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
@@ -90,6 +96,13 @@ export async function checkShowcase(url) {
           document.querySelector('.mkm-topbar').getBoundingClientRect().bottom - 1 &&
           document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === hash,
         { hash, cleanUrl, scrollTarget }, { timeout: 5000 });
+        if (width <= 640) {
+          await page.waitForFunction(() => {
+            const row = document.querySelector('.mkm-secnav-inner').getBoundingClientRect();
+            const pill = document.querySelector('.mkm-secnav-link.is-active').getBoundingClientRect();
+            return pill.left >= row.left - 1 && pill.right <= row.right + 1;
+          });
+        }
       }
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForFunction(() => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === '#open-source');
@@ -120,8 +133,12 @@ export async function checkShowcase(url) {
       assert.equal(header.count, 1, `${width}px topbar count`);
       assert.equal(header.position, 'sticky');
       assert.equal(header.top, 0);
-      assert.equal(header.nav, width <= 640 ? 'grid' : 'flex');
-      if (width <= 640) assert.equal(header.columns.split(' ').length, 2);
+      if (width <= 640) {
+        assert.equal(header.rows, 1, `${width}px section navigation row count`);
+        assert.equal(header.wrap, 'nowrap');
+        assert.equal(header.overflowX, 'auto');
+        assert.ok(header.height <= 115, `${width}px topbar height`);
+      }
       assert.match(header.heading, /Caudex/);
       assert.match(header.body, /Inter/);
       assert.ok(['Caudex', 'Inter'].every(font => header.loaded.includes(font)), `${width}px font loads`);
