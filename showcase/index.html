@@ -7,7 +7,7 @@
     <title>Software Build Pipeline</title>
     <meta
       name="description"
-      content="I start with a plain-English idea. The coding assistant turns it into a technical plan that names the files it expects to change, the behavior I want and the tests that will prove it works. I can correct the plan before any code changes."
+      content="Review the proposed files and tests before an assistant changes code, then follow the approved work through verification."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,10 +15,10 @@
       href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=20261223-m2" />
-    <link rel="stylesheet" href="./mkm-topbar.css?v=20261223-m2" />
-    <link rel="stylesheet" href="./mkm-typography.css?v=20261223-m2" />
-    <link rel="stylesheet" href="/ideas.css?v=20261223-m2">
+    <link rel="stylesheet" href="./styles.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="./mkm-topbar.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="./mkm-typography.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="/ideas.css?v=20261223-lg1">
 </head>
   <body>
     <header class="mkm-topbar">
@@ -51,8 +51,8 @@
         <div class="container">
           <div class="section-kicker">PORTFOLIO SHOWCASE</div>
           <h1 class="hero-title">Software Build Pipeline</h1>
-          <p class="hero-thesis">I start with a plain-English idea. The coding assistant turns it into a technical plan that names the files it expects to change, the behavior I want and the tests that will prove it works. I can correct the plan before any code changes.</p>
-          <p class="hero-thesis">In supervised mode, each major step waits for my approval. The assistant works in isolation, runs automated tests and shows me the changes. After release approval, the pipeline checks the live site before marking the build complete.</p>
+          <p class="hero-thesis">Before an assistant changes code, I want to know which files it expects to touch and what would prove the change works. The pipeline turns my request into a plan I can challenge, then shows the actual changes and test results for review.</p>
+          <p class="hero-thesis">In supervised mode I decide when the work moves forward. For this showcase, the release check goes beyond a successful upload. It checks that the public address serves the approved version, compares the published files and repeats the browser tests.</p>
           <p class="hero-note">Open a draft project, review its plan and approve it to see the build enter the queue.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try the Build Pipeline</a>
@@ -161,10 +161,10 @@
           <div class="story-card">
             <p><span class="story-beat">The problem</span>A passing test can still leave a reviewer wondering whether the assistant changed the right files or published the right version.</p>
             <p><span class="story-beat">How it works</span>The project keeps the plan, constraints and build history together. You can compare the requested work with the result before letting it move forward.</p>
-            <p class="story-try"><span class="story-beat">Try this first</span>Choose Draft, inspect a project and follow it into the build queue. Try Retry on a failed job.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span>Ask for a form change. If the plan also changes sign-in, question that scope before approving it. Compare the proposed files with the changes that come back.</p>
           </div>
 
-          <p>For each release, the pipeline records the exact version of the code and the deployment ID. If the live check fails, the reviewer can trace the problem back to the change.</p>
+          <p>The showcase release records the code version and deployment together, then checks the public page at four screen widths.</p>
 
           <div class="steps-grid">
             <article class="step-card step-emerald">
@@ -178,7 +178,7 @@
                 </svg>
               </div>
               <h3 class="step-title">Agree on the scope</h3>
-              <p>Review the proposed files, interfaces and test cases. If a request to change a form also touches sign-in, you can question that extra work before approving the plan.</p>
+              <p>Review which files the assistant plans to change and which tests it will run.</p>
             </article>
 
             <article class="step-card step-amber">
@@ -190,7 +190,7 @@
                 </svg>
               </div>
               <h3 class="step-title">Check the actual changes</h3>
-              <p>The assistant works in a separate checkout. Safety checks block destructive commands and direct changes to the main branch. The pipeline reads the changed files, checks their syntax and runs the tests.</p>
+              <p>The assistant works in a separate checkout. The pipeline checks that reported files exist, contain content and pass the relevant syntax checks.</p>
             </article>
 
             <article class="step-card step-blue">
@@ -202,7 +202,7 @@
                 </svg>
               </div>
               <h3 class="step-title">Verify the release</h3>
-              <p>Review the changes and test results before merging. The release starts from a clean copy of the approved version, runs the tests again and checks that the published site responds.</p>
+              <p>Review the changes and test results before merging. The showcase release compares the approved and published files.</p>
             </article>
           </div>
         </div>
@@ -329,7 +329,7 @@
               <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
               <h2 class="section-title">Open-Source Repository</h2>
               <p class="oss-desc">
-                The standalone pipeline runs locally against your own git repos and coding CLIs, shipping plain Markdown specs plus standalone pre-flight safety and output verification CLI checks.
+                The repository includes the checks for planned commands and changed files.
               </p>
             </div>
             <div class="oss-actions">
@@ -365,8 +365,8 @@
       </div>
     </footer>
 
-    <script type="module" src="./app.js?v=20261223-m2"></script>
-    <script defer src="/section-nav.js?v=20261223-m2"></script>
+    <script type="module" src="./app.js?v=20261223-lg1"></script>
+    <script defer src="/section-nav.js?v=20261223-lg1"></script>
 
     <script>
       // Let the browser and tab controls follow deep links before clearing the fragment.
