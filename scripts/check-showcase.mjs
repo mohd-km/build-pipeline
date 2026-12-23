@@ -31,7 +31,7 @@ export async function checkShowcase(url) {
   try {
     browser = await chromium.launch({ headless: true });
     const results = await Promise.all([320, 390, 1280, 1366].map(async width => {
-      const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'no-preference', serviceWorkers: 'block' });
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -60,7 +60,7 @@ export async function checkShowcase(url) {
         const bars = document.querySelectorAll('.mkm-topbar');
         const bar = bars[0];
         const nav = document.querySelector('.mkm-secnav-track');
-        window.scrollTo(0, 600);
+        window.scrollTo({ top: 600, behavior: 'instant' });
         await new Promise(requestAnimationFrame);
         return {
           count: bars.length, position: getComputedStyle(bar).position,
@@ -70,19 +70,30 @@ export async function checkShowcase(url) {
           loaded: [...document.fonts].filter(font => font.status === 'loaded').map(font => font.family),
         };
       });
+      const cleanUrl = page.url();
+      assert.equal(new URL(cleanUrl).hash, '');
+      assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).scrollBehavior), 'smooth');
       const links = page.locator('.mkm-secnav-link');
       for (const link of await links.all()) {
         const hash = await link.getAttribute('href');
+        const scrollTarget = await page.locator(hash).evaluate(section => {
+          const root = document.documentElement;
+          const margin = parseFloat(getComputedStyle(section).scrollMarginTop);
+          const padding = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+          const top = window.scrollY + section.getBoundingClientRect().top - margin - padding;
+          return Math.max(0, Math.min(top, root.scrollHeight - root.clientHeight));
+        });
         await link.click();
-        await page.waitForFunction(hash => location.hash === hash &&
+        await page.waitForFunction(({ hash, cleanUrl, scrollTarget }) => location.href === cleanUrl &&
+          Math.abs(window.scrollY - scrollTarget) <= 1 &&
           document.querySelector(hash).getBoundingClientRect().top >=
-          document.querySelector('.mkm-topbar').getBoundingClientRect().bottom - 1, hash, { timeout: 5000 });
-        await page.waitForFunction(hash => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === hash,
-          hash, { timeout: 5000 });
+          document.querySelector('.mkm-topbar').getBoundingClientRect().bottom - 1 &&
+          document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === hash,
+        { hash, cleanUrl, scrollTarget }, { timeout: 5000 });
       }
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForFunction(() => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === '#open-source');
-      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.waitForFunction(() => document.querySelector('.mkm-secnav-link[aria-current="location"]')?.hash === '#overview');
       const views = { projects: await layout() };
       await page.getByRole('button', { name: 'New project', exact: true }).click({ timeout: 5000 });
