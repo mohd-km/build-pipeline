@@ -7,7 +7,7 @@
     <title>Software Build Pipeline</title>
     <meta
       name="description"
-      content="Staged Idea to Spec, Approval, Build, and Verification workflow with the shared Input Engine, scoped project chats, custom confirmation modals, optional per-project guardrails and notes, pre-flight safety checks, and output verification checks."
+      content="I start with a plain-English idea. The coding assistant turns it into a technical plan that names the files it expects to change, the behavior I want and the tests that will prove it works. I can correct the plan before any code changes."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,12 +51,9 @@
         <div class="container">
           <div class="section-kicker">PORTFOLIO SHOWCASE</div>
           <h1 class="hero-title">Software Build Pipeline</h1>
-          <p class="hero-thesis">
-            I wanted to review a coding assistant’s plan before it touched my files. Here you can take an idea through approval, follow the build and check what changed.
-          </p>
-          <p class="hero-sub">
-            Try a sample project in your browser. The demo leaves your files and accounts untouched.
-          </p>
+          <p class="hero-thesis">I start with a plain-English idea. The coding assistant turns it into a technical plan that names the files it expects to change, the behavior I want and the tests that will prove it works. I can correct the plan before any code changes.</p>
+          <p class="hero-thesis">In supervised mode, each major step waits for my approval. The assistant works in isolation, runs automated tests and shows me the changes. After release approval, the pipeline checks the live site before marking the build complete.</p>
+          <p class="hero-note">Open a draft project, review its plan and approve it to see the build enter the queue.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try the Build Pipeline</a>
           </div>
@@ -69,11 +66,9 @@
           <div class="section-head">
             <div>
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
-              <h2 class="section-title">Staged projects and live build hub</h2>
+              <h2 class="section-title">Review a plan and follow the build</h2>
             </div>
-            <p class="section-desc">
-              Filter by status pills, tap the green + button to open the New project modal, inspect optional per-project guardrails and notes, or try the shared Input Engine (Auto, Fast, Think, or PC) with isolated project chats and custom confirmation modals.
-            </p>
+            <p class="section-desc">Create a sample project with the + button or choose a saved draft. The demo leaves your files and accounts untouched.</p>
           </div>
 
           <div class="device-frame" aria-label="Interactive Software Build Pipeline prototype">
@@ -158,24 +153,22 @@
           <div class="section-head">
             <div>
               <div class="section-kicker">HOW IT WORKS</div>
-              <h2 class="section-title">One human gate before any code runs</h2>
+              <h2 class="section-title">What happens between an idea and a release</h2>
             </div>
-            <p class="section-desc">
-              Specs are cheap to review and fix. Checking the plan before the build saves hours of cleanup.
-            </p>
+            <p class="section-desc">Each decision has evidence you can inspect, from the first proposed change to the version running online.</p>
           </div>
 
           <div class="story-card">
-            <p><span class="story-beat">The problem</span>Unchecked coding agents often invent extra dependencies, run risky shell commands, or report a step complete without verifying that the files on disk actually parse.</p>
-            <p><span class="story-beat">How it works</span>Every idea moves from a written Spec to an Approval check, then into the Hub queue. Each project keeps an isolated shared Input Engine chat and optional per-project guardrails and notes. Pre-flight safety checks block destructive commands and secret reads, and output verification checks confirm every claimed file exists and parses cleanly before closing.</p>
-            <p class="story-try"><span class="story-beat">Try this first</span>Tap the circular green <strong>+</strong> button in Projects to open the <strong>New project</strong> modal and draft a spec, switch to the yellow <strong>draft</strong> pill to reveal draft projects, or open the <strong>...</strong> menu on any card. Then approve a plan and switch to <strong>Hub</strong> to test shell vetoes, output readback, Retry, and 8-second Undo.</p>
+            <p><span class="story-beat">The problem</span>A passing test can still leave a reviewer wondering whether the assistant changed the right files or published the right version.</p>
+            <p><span class="story-beat">How it works</span>The project keeps the plan, constraints and build history together. You can compare the requested work with the result before letting it move forward.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span>Choose Draft, inspect a project and follow it into the build queue. Try Retry on a failed job.</p>
           </div>
 
-          <p>For a production release, merge the pull request into <code>main</code> and use a clean checkout that matches the remote tip. The release script runs tests before upload and records the commit and deployment ID after checking the published site.</p>
+          <p>For each release, the pipeline records the exact version of the code and the deployment ID. If the live check fails, the reviewer can trace the problem back to the change.</p>
 
           <div class="steps-grid">
             <article class="step-card step-emerald">
-              <div class="step-badge">01 &bull; SPEC FIRST</div>
+              <div class="step-badge">01 &bull; PROJECT PLAN</div>
               <div class="step-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -184,32 +177,32 @@
                   <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
               </div>
-              <h3 class="step-title">Lock the plan before code</h3>
-              <p>Each project lists target files, API boundaries, and a pre-flight checklist so scope stays small and testable.</p>
+              <h3 class="step-title">Agree on the scope</h3>
+              <p>Review the proposed files, interfaces and test cases. If a request to change a form also touches sign-in, you can question that extra work before approving the plan.</p>
             </article>
 
             <article class="step-card step-amber">
-              <div class="step-badge">02 &bull; HUMAN GATE &amp; SHELL VETOES</div>
+              <div class="step-badge">02 &bull; SAFETY CHECKS</div>
               <div class="step-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                   <polyline points="9 12 11 14 15 10"></polyline>
                 </svg>
               </div>
-              <h3 class="step-title">Approve once, block bad commands</h3>
-              <p>Nothing builds until you approve the plan, and pre-flight safety checks block destructive shell commands, direct pushes to main, or secret reads.</p>
+              <h3 class="step-title">Check the actual changes</h3>
+              <p>The assistant works in a separate checkout. Safety checks block destructive commands and direct changes to the main branch. The pipeline reads the changed files, checks their syntax and runs the tests.</p>
             </article>
 
             <article class="step-card step-blue">
-              <div class="step-badge">03 &bull; READBACK, RETRY &amp; UNDO</div>
+              <div class="step-badge">03 &bull; RELEASE REVIEW</div>
               <div class="step-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="23 4 23 10 17 10"></polyline>
                   <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                 </svg>
               </div>
-              <h3 class="step-title">Verify files on disk, recover cleanly</h3>
-              <p>Output verification checks confirm every claimed file exists and passes syntax checks before closing work, while the Hub keeps Retry and an 8-second Undo window.</p>
+              <h3 class="step-title">Verify the release</h3>
+              <p>Review the changes and test results before merging. The release starts from a clean copy of the approved version, runs the tests again and checks that the published site responds.</p>
             </article>
           </div>
         </div>
