@@ -85,5 +85,7 @@ app.post('/api/steps/:id/undo',wrap(req=>{const s=step(req.params.id);if(!s.dele
 app.post('/api/gates/result',wrap(req=>{const {files,text}=req.body||{};if(Array.isArray(files))return verifyFiles(files,{root});if(typeof text==='string')return checkOutputClaims(text,{root});throw new Error('Provide a files array or text string');}));
 app.post('/api/gates/pre-tool',wrap(req=>{const command=req.body?.command;if(typeof command!=='string'||!command.trim())throw new Error('Provide a shell command string');return checkPreTool({command});}));
 app.use(express.static(path.join(root,'dist'),{index:'index.html'}));
-if(process.argv[1]===fileURLToPath(import.meta.url)){app.listen(Number(process.env.PORT)||3000,'127.0.0.1',()=>console.log(`Cockpit ${demo?'demo':'local'}: http://127.0.0.1:${Number(process.env.PORT)||3000}`));}
+let isEntrypoint=false;
+try{isEntrypoint=Boolean(process.argv[1])&&fs.realpathSync(process.argv[1])===fs.realpathSync(fileURLToPath(import.meta.url));}catch{}
+if(isEntrypoint){app.listen(Number(process.env.PORT)||3000,'127.0.0.1',()=>console.log(`Cockpit ${demo?'demo':'local'}: http://127.0.0.1:${Number(process.env.PORT)||3000}`));}
 export {app};

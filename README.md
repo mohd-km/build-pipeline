@@ -22,7 +22,7 @@ Open the local address printed in the terminal. Demo mode uses fictional project
 - **Centered New project modal**: tap `+` to open the brainstorm composer with a yellow Brainstorm lightbulb (full-screen conversation), red Close button, `+` file attachment picker, `Auto` / `Fast` / `Think` answer depth selector, `Draft spec` action and `Send`.
 - **Search, compact sort and glowing-dot filters**: wide search bar paired with compact lowercase sorting (`latest updated`, `name a-z`) and a single row of lowercase status pills (`all`, `live` green, `building` blue, `draft` yellow, `pinned` violet). Draft projects stay out of the main view and appear only when `draft` is selected.
 - **Monochrome card menu**: open the `...` menu on any card to pin, open, draft a spec, or archive (red kept on Archive).
-- **Option A Input Engine & universal Stop**: defaults to a clean `Auto` trigger and opens a 2-tap opt-in popover for **Mode** (`Auto` | `Fast` | `Think`) and **Node** (`Auto` | `Cloud` | `PC`). Every project chat is strictly isolated by `scopeKey` (`build:<projectId>` / `build:new`), and an in-flight **Stop** button aborts active turns cleanly via `POST /api/chat/stop`. Attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks.
+- **Input Engine & universal Stop**: defaults to a clean `Auto` trigger and opens a 2-tap opt-in popover for **Mode** (`Auto` | `Fast` | `Think`) and **Node** (`Auto` | `Cloud` | `PC`). Every project chat is strictly isolated by `scopeKey` (`build:<projectId>` / `build:new`), and an in-flight **Stop** button aborts active turns cleanly via `POST /api/chat/stop`. Attach local files with `+`, open full-screen **History**, quote any message with **Reply**, edit sent messages, tap **Retry** on a failed reply, and track delivery ticks.
 - **Custom confirmation modals**: crucial actions (**Approve / Execute plan**, **Queue build steps**, **Archive / Unarchive**, **Reset project**, and **Clear history**) are guarded by accessible in-app confirmation modals with zero native `alert`/`confirm` dialogs.
 - **Per-project JSON policy & blackboard**: each project stores an optional structured policy (`GET/PATCH /api/projects/:id/policy`) covering `autonomy` (`supervised` | `assisted` | `autonomous`), `spendCapUsd`, `approvalGates`, and `notes`, plus a guarded `POST /api/projects/:id/reset` endpoint.
 - **Build Queue**: switch to **Queue** in the top bar to review pending plans, fold or expand status groups, jump straight to a project from any step badge, or ask the agent about a specific step.
@@ -30,7 +30,7 @@ Open the local address printed in the terminal. Demo mode uses fictional project
 ## Connecting with sibling tools
 
 Build Pipeline runs standalone on localhost and connects cleanly with sibling open-source tools in the Digital Brain:
-- **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): shares the Option A composer contract (`Auto` default + opt-in `Fast`/`Think` & `Cloud`/`PC`, universal Stop, and `scopeKey` isolation).
+- **[Input Engine](https://github.com/mohd-km/input-engine)** ([demo](https://input.mohammed-km.in)): shares the Input Engine composer contract (`Auto` default + opt-in `Fast`/`Think` & `Cloud`/`PC`, universal Stop, and `scopeKey` isolation).
 - **[Memory Hub](https://github.com/mohd-km/memory-hub)** ([demo](https://hub.mohammed-km.in)): shares the `LOCAL_HUB_DIR` quick-task board so build tasks route from Memory Hub straight into a new project draft.
 - **[Research Desk](https://github.com/mohd-km/research-desk)** ([demo](https://desk.mohammed-km.in)): turn validated deep research findings into a staged software specification and build plan.
 - **[Discord Agent Desk](https://github.com/mohd-km/discord-agent)** ([demo](https://discord.mohammed-km.in)): An operator-configured hook can mirror selected progress using Discord Agent’s `--mirror FUNCTION PROJECT CONTENT` command after the room is enabled.
@@ -79,7 +79,7 @@ npm test
 npm run test:regression
 ```
 
-Open a pull request and rebase-merge it into `main`. Release from a fresh, clean `main` checkout that matches the remote tip. Use your deployment lock to run `node scripts/deploy.mjs` with the GitHub and Vercel CLIs already authenticated. In the Digital Brain the lock is provided by `mkm-file-claims.cjs deploy`. Remove the merged feature branch and its checkout after verifying the release.
+Open a pull request and rebase-merge it into `main`. Release from a fresh, clean `main` checkout that matches the remote tip. Acquire your deployment lock before running `node scripts/deploy.mjs` with the GitHub and Vercel CLIs already authenticated. Remove the merged feature branch and its checkout after verifying the release.
 
 Set `BUILD_SHOWCASE_PROJECT` to an existing Vercel link file (`.vercel/project.json`), `BUILD_SHOWCASE_URL` to the project's HTTPS alias, and optionally `BUILD_SHOWCASE_SCOPE` to its account or team. Set `BUILD_DEPLOY_TRAIL` to an absolute path ending in `deploy-trail.jsonl` in persistent local storage. Use the same path for each release. Keep the link file and trail out of Git.
 
@@ -108,14 +108,6 @@ flowchart LR
 ```
 
 ## Part of the Digital Brain Architecture
-
-[Digital Brain Architecture](https://brain.mohammed-km.in/) maps both workflows.
-
-[Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds.
-
-In the connected system, one tap on the Three-Bar Pulse button in [Input Engine](https://input.mohammed-km.in/) morphs in-place into the [Live Voice Assistant](https://talk.mohammed-km.in/) liquid-silver WebRTC orb with active app context preloaded, while [Call Agent](https://call.mohammed-km.in/) handles three-lane PSTN phone calls with unified call + WhatsApp contact memory.
-
-Each open-source edition runs independently.
 
 The Digital Brain Architecture combines portable Markdown context with independent tools for planning, routing, and verification.
 

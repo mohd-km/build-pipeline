@@ -9,3 +9,4 @@ nodes.json
 
 .vercel/
 deploy-trail.jsonl
+.wrangler/
