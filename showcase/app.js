@@ -36,7 +36,7 @@ import { openIdeas } from "./recommendations.js";
       spec: {
         files: 'bin/check-assets.js, lib/svg-audit.js',
         boundary: 'Zero network calls; inspects local dist folder only',
-        tests: '11 regression checks passed in 0.4s'
+        tests: '11 regression checks passed in 1s'
       },
       checklist: [
         { text: 'Verify every <img src> resolves to a local file', done: true },
@@ -132,7 +132,7 @@ import { openIdeas } from "./recommendations.js";
       status: 'Failed',
       progress: 40,
       detail: 'Stopped 3m ago • exit code 1',
-      error: 'Test suite failed on multi-currency decimal comma format (EUR 1.240,50).'
+      error: 'Test suite failed on multi-currency decimal comma format (EUR 1240).'
     },
     {
       id: 'step-4',
@@ -140,7 +140,7 @@ import { openIdeas } from "./recommendations.js";
       title: 'Verify immutable cache headers in vercel.json',
       status: 'Completed',
       progress: 100,
-      detail: 'Finished in 4.2s • verified',
+      detail: 'Finished in 4s • verified',
       error: '',
       undoExpiresAt: null
     }

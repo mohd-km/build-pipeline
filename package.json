@@ -2,6 +2,7 @@
   "name": "build-pipeline",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "vite build --config frontend/vite.config.js",
@@ -13,7 +14,8 @@
     "setup": "node server/setup.js",
     "worker": "node server/worker.js",
     "prebuild": "node scripts/guard-deploy-origin.mjs",
-    "test:regression": "node --test tests/anti-regression.test.mjs && node scripts/check-showcase.mjs"
+    "test:regression": "node --test tests/anti-regression.test.mjs && node scripts/check-showcase.mjs",
+    "review-gate": "node server/review-gate.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

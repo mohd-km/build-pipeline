@@ -18,7 +18,9 @@ let pendingPrompt = '';
 let notice = '';
 let busy = false;
 const collapsed = new Set();
-const groups = ['Waiting', 'Running', 'Queued', 'Failed'];
+const groups = ['Waiting', 'Awaiting approval', 'Running', 'Queued', 'Failed'];
+const STEERABLE = ['Awaiting approval', 'Queued', 'Running'];
+let diffDrawer = null;
 
 const ICONS = {
   plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -155,6 +157,9 @@ function detail(p) {
           <span class="stage-pill">${esc(p.stage)}</span>
         </div>
         <div class="detail-tools">
+          <div class="autonomy-toggle" role="group" aria-label="Autonomy">
+            ${['manual', 'auto'].map(m => `<button type="button" data-action="autonomy" data-id="${p.id}" data-mode="${m}" aria-pressed="${(p.policy?.autonomy || 'manual') === m}" title="${m === 'manual' ? 'Each build step waits for your approval' : 'Build steps run as soon as they are queued'}">${m === 'manual' ? 'Manual' : 'Auto'}</button>`).join('')}
+          </div>
           <button type="button" class="ghost-btn" data-action="pin" data-id="${p.id}">${p.pinned ? 'Unpin' : 'Pin'}</button>
           <button type="button" class="ghost-btn danger-ghost" data-action="reset" data-id="${p.id}">Reset</button>
           <button type="button" class="ghost-btn danger-ghost" data-action="archive" data-id="${p.id}">${p.archived ? 'Unarchive' : 'Archive'}</button>
@@ -163,12 +168,12 @@ function detail(p) {
       <h2>${esc(p.name)}</h2>
       <p>${esc(p.idea)}</p>
       <details class="policy-panel">
-        <summary>Project policy &amp; blackboard (${esc(p.policy?.autonomy || 'supervised')} · $${Number(p.policy?.spendCapUsd || 0)} cap)</summary>
+        <summary>Project policy &amp; blackboard (${esc(p.policy?.autonomy || 'manual')} · $${Number(p.policy?.spendCapUsd || 0)} cap)</summary>
         <form id="policy-form" class="policy-form" data-project-id="${p.id}">
           <div class="policy-row">
             <label>Autonomy
               <select name="autonomy">
-                ${['supervised', 'assisted', 'autonomous'].map(v => `<option value="${v}" ${(p.policy?.autonomy || 'supervised') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                ${['manual', 'auto'].map(v => `<option value="${v}" ${(p.policy?.autonomy || 'manual') === v ? 'selected' : ''}>${v}</option>`).join('')}
               </select>
             </label>
             <label>Spend cap (USD)
@@ -190,7 +195,7 @@ function detail(p) {
       ${p.spec ? `<section><h3>Specification</h3><pre>${esc(p.spec)}</pre></section>` : ''}
       ${p.plan ? `<section><h3>Build plan</h3><pre>${esc(p.plan)}</pre><small>Approval is a human decision. Review this plan before approving.</small></section>` : ''}
       ${p.verification ? `<section><h3>Verification checklist</h3><pre>${esc(p.verification)}</pre><small>Confirm the evidence yourself before marking verified.</small></section>` : ''}
-      <section><h3>Deliverables</h3>${p.deliverables.length ? p.deliverables.map(d => `<details><summary>${esc(d.title)}</summary><pre>${esc(d.content)}</pre></details>`).join('') : '<p class="muted">Completed step output will appear here.</p>'}</section>
+      <section><h3>Deliverables</h3>${p.deliverables.length ? p.deliverables.map(d => `<details><summary>${esc(d.title)}${d.revertedTo !== undefined ? ' <small class="muted">(reverted)</small>' : ''}</summary><div class="deliverable-tools">${button('Changes', 'diff', `data-id="${d.stepId}" data-title="${esc(d.title)}"`)}${button('Revert', 'revert', `data-id="${d.stepId}"`)}</div><pre>${esc(d.content)}</pre></details>`).join('') : '<p class="muted">Completed step output will appear here.</p>'}</section>
       <section><h3>Stage history</h3><div class="history">${p.history.map(h => `<span>${esc(h.stage)} <small>${relative(h.at)}</small></span>`).join('')}</div></section>
     </div>`;
 }
@@ -209,7 +214,7 @@ function renderQueueView() {
       <div class="grouphead">
         <h2>${group} <span>${rows.length}</span></h2>
         <div class="headtools">
-          <details class="info"><summary aria-label="About ${group}">i</summary><p>${group === 'Waiting' ? 'Plans waiting for a human review.' : 'Build steps in this state.'}</p></details>
+          <details class="info"><summary aria-label="About ${group}">i</summary><p>${group === 'Waiting' ? 'Plans waiting for a human review.' : group === 'Awaiting approval' ? 'Steps from manual projects. Approve each one to run it.' : 'Build steps in this state.'}</p></details>
           <button type="button" class="menu" data-action="collapse" data-group="${group}" aria-label="Toggle ${group}" aria-expanded="${!collapsed.has(group)}">&ctdot;</button>
         </div>
       </div>
@@ -228,16 +233,27 @@ function renderQueueView() {
             <div class="step-meta">${lanePill}${projPill}<span class="step-time">${relative(x.createdAt)}</span></div>
             ${x.error ? `<p class="error">${esc(x.error)}</p>` : ''}
             ${x.deletedAt ? '<p>Removed. Undo available for 8 seconds.</p>' : ''}
+            ${!x.deletedAt && STEERABLE.includes(group) ? `<form class="steer-form" data-id="${x.id}"><input name="steer" maxlength="1000" placeholder="Steer this step" aria-label="Steer ${esc(x.title)}" /><button type="submit" class="ghost-btn" ${busy ? 'disabled' : ''}>Steer</button></form>` : ''}
           </div>
           <div class="actions">
             ${x.deletedAt
               ? button('Undo', 'undo', `data-id="${x.id}"`)
-              : `${proj ? button('Ask', 'ask-step', `data-id="${proj.id}" data-title="${esc(x.title)}"`) : ''}${group === 'Failed' ? button('Retry', 'retry', `data-id="${x.id}"`) : ''}${group === 'Failed' ? button('Delete', 'delete', `data-id="${x.id}"`) : ''}`}
+              : `${proj ? button('Ask', 'ask-step', `data-id="${proj.id}" data-title="${esc(x.title)}"`) : ''}${group === 'Awaiting approval' ? button('Approve', 'approve', `data-id="${x.id}"`) : ''}${group === 'Failed' ? button('Retry', 'retry', `data-id="${x.id}"`) : ''}${['Failed', 'Awaiting approval'].includes(group) ? button('Delete', 'delete', `data-id="${x.id}"`) : ''}`}
           </div>
         </div>`;
       }).join('') : '<p class="muted empty">Nothing here yet.</p>'}
     </section>`;
   }).join('') + '</div>';
+}
+
+function renderDiffDrawer() {
+  if (!diffDrawer) return '';
+  const { title, preview } = diffDrawer;
+  const files = preview.files.filter(f => f.status !== 'unchanged');
+  return `<aside class="diff-drawer" role="dialog" aria-label="Changes for ${esc(title)}">
+    <div class="diff-head"><div><h3>Changes</h3><p class="muted">${esc(title)} · +${preview.totals.additions} −${preview.totals.deletions}</p></div><button type="button" class="ghost-btn" data-action="close-diff" aria-label="Close changes">Close</button></div>
+    ${files.length ? files.map(f => `<section class="diff-file"><h4>${esc(f.path)} <small>${esc(f.status)}</small></h4>${f.hunks.map(h => `<pre class="diff-hunk"><span class="diff-at">@@ -${h.oldStart},${h.oldLines} +${h.newStart},${h.newLines} @@</span>\n${h.lines.map(l => `<span class="diff-${l.op === '+' ? 'add' : l.op === '-' ? 'del' : 'ctx'}">${esc(l.op + l.text)}</span>`).join('\n')}</pre>`).join('')}</section>`).join('') : '<p class="muted">No changes from the previous version.</p>'}
+  </aside>`;
 }
 
 function renderNewProjectModal() {
@@ -289,7 +305,7 @@ function render() {
   if (activeEngine?.host.querySelector('dialog[open]') || modalEngine?.host.querySelector('dialog[open]')) return;
   const dark = document.documentElement.classList.contains('dark');
   const p = state.projects.find(x => x.id === selected);
-  const activeStepCount = state.steps.filter(s => ['Running', 'Queued', 'Failed'].includes(s.status) && !s.deletedAt).length;
+  const activeStepCount = state.steps.filter(s => ['Awaiting approval', 'Running', 'Queued', 'Failed'].includes(s.status) && !s.deletedAt).length;
   const searchFocused = document.activeElement?.id === 'project-search';
   const searchPos = searchFocused ? document.activeElement.selectionStart : null;
 
@@ -312,6 +328,7 @@ function render() {
       ${view === 'Queue' ? renderQueueView() : (p ? detail(p) : renderProjectsView())}
     </main>
     ${renderNewProjectModal()}
+    ${renderDiffDrawer()}
     <footer class="shell">Standalone local workspace · CLI agent or API key</footer>`;
 
   const openProjectDraft = text => {
@@ -391,6 +408,23 @@ app.addEventListener('change', e => {
 });
 
 app.addEventListener('submit', async e => {
+  if (e.target.classList?.contains('steer-form')) {
+    e.preventDefault();
+    const text = String(new FormData(e.target).get('steer') || '').trim();
+    if (!text || busy) return;
+    busy = true;
+    try {
+      const r = await api(`/api/steps/${e.target.dataset.id}/steer`, { text });
+      notice = `Steer note added. ${r.status === 'Running' ? 'The step picks it up when this attempt finishes.' : 'The step will use it when it runs.'}`;
+      await refresh();
+    } catch (err) {
+      notice = err.message;
+    } finally {
+      busy = false;
+      render();
+    }
+    return;
+  }
   if (e.target.id === 'policy-form') {
     e.preventDefault();
     if (busy) return;
@@ -402,7 +436,7 @@ app.addEventListener('submit', async e => {
     render();
     try {
       await api(`/api/projects/${form.dataset.projectId}/policy`, {
-        autonomy: String(fd.get('autonomy') || 'supervised'),
+        autonomy: String(fd.get('autonomy') || 'manual'),
         spendCapUsd: Number(fd.get('spendCapUsd') || 0),
         approvalGates: gates,
         notes: String(fd.get('notes') || ''),
@@ -463,6 +497,11 @@ app.addEventListener('click', async e => {
   if (a === 'theme') {
     document.documentElement.classList.toggle('dark');
     localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    render();
+    return;
+  }
+  if (a === 'close-diff') {
+    diffDrawer = null;
     render();
     return;
   }
@@ -601,7 +640,18 @@ app.addEventListener('click', async e => {
     }
     if (a === 'generate') await api(`/api/projects/${selected}/generate`, { kind: b.dataset.kind });
     if (a === 'advance') await api(`/api/projects/${selected}/advance`, { stage: b.dataset.stage });
-    if (['retry', 'delete', 'undo'].includes(a)) await api(`/api/steps/${b.dataset.id}/${a}`, {});
+    if (['retry', 'delete', 'undo', 'approve'].includes(a)) await api(`/api/steps/${b.dataset.id}/${a}`, {});
+    if (a === 'approve') notice = 'Step approved. It will run now.';
+    if (a === 'autonomy') {
+      await api(`/api/projects/${b.dataset.id}/policy`, { autonomy: b.dataset.mode }, { method: 'PATCH' });
+      notice = b.dataset.mode === 'auto' ? 'Auto: build steps now run as soon as they are queued.' : 'Manual: each build step waits for your approval.';
+    }
+    if (a === 'diff') diffDrawer = { title: b.dataset.title || 'Step', preview: await api(`/api/steps/${b.dataset.id}/diff`) };
+    if (a === 'close-diff') diffDrawer = null;
+    if (a === 'revert') {
+      const r = await api(`/api/steps/${b.dataset.id}/revert`, {});
+      notice = r.emptied ? 'Reverted to empty. Tap Revert again to restore it.' : `Reverted to version ${r.to}. Tap Revert again to undo.`;
+    }
     await refresh();
   } catch (err) {
     notice = err.message;
