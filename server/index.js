@@ -10,20 +10,20 @@ import {verifyFiles, checkOutputClaims} from './result-gate.js';
 import {checkPreTool} from './steward-hook.js';
 import { tmpdir } from 'node:os';
 import { localFeatures } from './local-features.js';
+import { normalizeAutonomy, initialStatus, approveJob, releaseWaiting, AWAITING } from './autonomy.js';
+import { createSteerBus, applySteer, runWithSteer, STEERABLE } from './steer.js';
+import { createArtifactStore } from './diff-preview.js';
+import { releaseGate, collectGitFacts } from './review-gate.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'), demo=process.argv.includes('--demo'), data=path.join(root,'data'), file=path.join(data,'projects.json');
 fs.mkdirSync(data,{recursive:true});
-const AUTONOMY_LEVELS = new Set(['supervised', 'assisted', 'autonomous']);
 export function defaultPolicy() {
-  return { autonomy: 'supervised', spendCapUsd: 0, approvalGates: ['execute_plan', 'archive', 'reset'], notes: '' };
+  return { autonomy: 'manual', spendCapUsd: 0, approvalGates: ['execute_plan', 'archive', 'reset'], notes: '' };
 }
 export function normalizePolicy(patch = {}, current = defaultPolicy()) {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Policy must be a JSON object');
   const next = { ...defaultPolicy(), ...current };
-  if (patch.autonomy !== undefined) {
-    const val = String(patch.autonomy).trim().toLowerCase();
-    if (!AUTONOMY_LEVELS.has(val)) throw new Error('autonomy must be supervised, assisted, or autonomous');
-    next.autonomy = val;
-  }
+  next.autonomy = normalizeAutonomy(next.autonomy);
+  if (patch.autonomy !== undefined) next.autonomy = normalizeAutonomy(patch.autonomy, null);
   if (patch.spendCapUsd !== undefined) {
     const n = Number(patch.spendCapUsd);
     if (!Number.isFinite(n) || n < 0) throw new Error('spendCapUsd must be a non-negative number');
@@ -70,18 +70,27 @@ const step=id=>{const s=state.steps.find(x=>x.id===id);if(!s)throw new Error('St
 const wrap=fn=>async(req,res)=>{try{res.json(await fn(req));}catch(e){res.status(400).json({error:e.message});}};
 app.post('/api/projects',wrap(req=>{const {name,idea,policy}=req.body;if(typeof name!=='string'||typeof idea!=='string'||!name.trim()||!idea.trim()||name.length>120||idea.length>10000)throw new Error('Enter a name and idea');const p={id:randomUUID(),name:name.trim(),idea:idea.trim(),stage:'Idea',history:[{stage:'Idea',at:Date.now()}],spec:'',plan:'',approved:false,deliverables:[],policy:policy?normalizePolicy(policy):defaultPolicy()};state.projects.push(p);save();return p;}));
 app.get('/api/projects/:id/policy',wrap(req=>{const p=project(req.params.id);return p.policy||defaultPolicy();}));
-app.patch('/api/projects/:id/policy',wrap(req=>{const p=project(req.params.id);p.policy=normalizePolicy(req.body,p.policy||defaultPolicy());p.updatedAt=Date.now();save();return p.policy;}));
+app.patch('/api/projects/:id/policy',wrap(req=>{const p=project(req.params.id);p.policy=normalizePolicy(req.body,p.policy||defaultPolicy());p.updatedAt=Date.now();const released=releaseWaiting(p,state.steps);save();if(released.length)pump();return p.policy;}));
 app.post('/api/projects/:id/reset',wrap(req=>{const p=project(req.params.id);p.stage='Idea';p.spec='';p.plan='';p.verification='';p.verificationReviewed=false;p.approved=false;p.deliverables=[];p.history=[{stage:'Idea',at:Date.now()}];p.updatedAt=Date.now();state.steps=state.steps.filter(s=>s.projectId!==p.id);save();return p;}));
 app.post('/api/projects/:id/generate',wrap(async req=>{const p=project(req.params.id),kind=req.body.kind;if(!['spec','architecture','verification'].includes(kind))throw new Error('Unknown prompt');if(kind==='spec'&&p.stage!=='Idea'||kind==='architecture'&&p.stage!=='Spec'||kind==='verification'&&p.stage!=='Building')throw new Error('This action is unavailable at the current stage');const result=await generate(kind,p,{demo});if(kind==='spec'){p.spec=result;transition(p,'Spec');}if(kind==='architecture')p.plan=result;if(kind==='verification'){p.verification=result;p.verificationReviewed=false;}save();return p;}));
 app.post('/api/projects/:id/advance',wrap(req=>{const p=project(req.params.id),target=req.body.stage;if(target==='Approved'){if(p.stage!=='Spec'||!p.plan)throw new Error('Generate a plan first');p.approved=true;}if(target==='Verified'){if(p.stage!=='Building'||!p.verification)throw new Error('Generate a verification checklist first');if(state.steps.some(s=>s.projectId===p.id&&s.status!=='Completed'&&(!s.deletedAt||Date.now()-s.deletedAt<8000)))throw new Error('Finish or remove outstanding steps first');p.verificationReviewed=true;}transition(p,target);save();return p;}));
 app.post('/api/projects/:id/pin',wrap(req=>{const p=project(req.params.id);p.pinned=req.body?.pinned===undefined?!p.pinned:Boolean(req.body.pinned);p.updatedAt=Date.now();save();return p;}));
 app.post('/api/projects/:id/archive',wrap(req=>{const p=project(req.params.id);p.archived=req.body?.archived===undefined?!p.archived:Boolean(req.body.archived);if(p.archived)p.pinned=false;p.updatedAt=Date.now();save();return p;}));
 let active=0; const maxParallel=3;
-function pump(){while(active<maxParallel){const s=state.steps.find(x=>x.status==='Queued');if(!s)break;active++;s.status='Running';save();(async()=>{try{const p=project(s.projectId);s.output=await generate('implementation',p,{demo,step:s.title});s.status='Completed';p.deliverables.push({stepId:s.id,title:s.title,content:s.output});}catch(e){s.status='Failed';s.error=e.message;}finally{active--;save();pump();}})();}}
-app.post('/api/projects/:id/steps',wrap(req=>{const p=project(req.params.id);if(p.stage!=='Building'||!p.approved)throw new Error('Approve the plan and start building first');const titles=req.body.titles;if(!Array.isArray(titles)||!titles.length||titles.length>10||titles.some(t=>typeof t!=='string'||!t.trim()||t.length>200))throw new Error('Provide one to ten step titles');const added=titles.map(title=>({id:randomUUID(),projectId:p.id,title:title.trim(),status:'Queued',createdAt:Date.now(),complexity:route(title)}));state.steps.push(...added);save();pump();return added;}));
+const steerBus=createSteerBus();
+const artifacts=createArtifactStore(state);
+const artifactKey=s=>`step:${s.title.trim().toLowerCase()}`;
+function ensureArtifact(s){if(s.output&&!artifacts.history(s.projectId,artifactKey(s)).length)artifacts.record({projectId:s.projectId,key:artifactKey(s),content:s.output,stepId:s.id});}
+function pump(){while(active<maxParallel){const s=state.steps.find(x=>x.status==='Queued');if(!s)break;active++;s.status='Running';save();(async()=>{try{const p=project(s.projectId);const run=await runWithSteer(s.id,notes=>generate('implementation',p,{demo,step:notes.length?applySteer(s.title,notes):s.title}),{bus:steerBus});s.output=run.output;if(run.notes.length)s.steer=run.notes.map(n=>({text:n.text,at:n.at}));s.status='Completed';artifacts.record({projectId:p.id,key:artifactKey(s),content:s.output,stepId:s.id});const existing=p.deliverables.find(d=>d.stepId===s.id);if(existing)existing.content=s.output;else p.deliverables.push({stepId:s.id,title:s.title,content:s.output});}catch(e){s.status='Failed';s.error=e.message;}finally{active--;save();pump();}})();}}
+app.post('/api/projects/:id/steps',wrap(req=>{const p=project(req.params.id);if(p.stage!=='Building'||!p.approved)throw new Error('Approve the plan and start building first');const titles=req.body.titles;if(!Array.isArray(titles)||!titles.length||titles.length>10||titles.some(t=>typeof t!=='string'||!t.trim()||t.length>200))throw new Error('Provide one to ten step titles');const added=titles.map(title=>({id:randomUUID(),projectId:p.id,title:title.trim(),status:initialStatus(p,{}),createdAt:Date.now(),complexity:route(title)}));state.steps.push(...added);save();pump();return added;}));
 app.post('/api/steps/:id/retry',wrap(req=>{const s=step(req.params.id);if(s.status!=='Failed')throw new Error('Only failed steps can be retried');s.status='Queued';delete s.error;save();pump();return s;}));
-app.post('/api/steps/:id/delete',wrap(req=>{const s=step(req.params.id);if(!['Failed','Completed'].includes(s.status))throw new Error('Only failed or completed steps can be removed');s.deletedAt=Date.now();save();return s;}));
+app.post('/api/steps/:id/delete',wrap(req=>{const s=step(req.params.id);if(!['Failed','Completed',AWAITING].includes(s.status))throw new Error('Only failed, completed or waiting steps can be removed');s.deletedAt=Date.now();save();return s;}));
 app.post('/api/steps/:id/undo',wrap(req=>{const s=step(req.params.id);if(!s.deletedAt||Date.now()-s.deletedAt>8000)throw new Error('Undo window has expired');delete s.deletedAt;save();return s;}));
+app.post('/api/steps/:id/approve',wrap(req=>{const s=step(req.params.id);const p=project(s.projectId);if(p.archived)throw new Error('Project is archived');approveJob(s);save();pump();return s;}));
+app.post('/api/steps/:id/steer',wrap(req=>{const s=step(req.params.id);if(!STEERABLE.has(s.status))throw new Error('Only waiting, queued or running steps can be steered');const entry=steerBus.steer(s.id,req.body?.text);return {step:s.id,status:s.status,pending:steerBus.pending(s.id).length,entry};}));
+app.get('/api/steps/:id/diff',wrap(req=>{const s=step(req.params.id);ensureArtifact(s);const preview=artifacts.diff(s.projectId,artifactKey(s));preview.files.forEach(f=>{f.path=s.title;});return preview;}));
+app.post('/api/steps/:id/revert',wrap(req=>{const s=step(req.params.id);ensureArtifact(s);const result=artifacts.revert(s.projectId,artifactKey(s));const p=project(s.projectId);s.output=result.artifact.content;const d=p.deliverables.find(x=>x.stepId===s.id);if(d){d.content=result.artifact.content;d.revertedTo=result.to;}p.updatedAt=Date.now();save();return {step:s.id,from:result.from,to:result.to,emptied:result.emptied,content:result.artifact.content};}));
+app.post('/api/projects/:id/release-check',wrap(req=>{const p=project(req.params.id);const {review,stage='deploy',repoPath}=req.body||{};if(!review||typeof review!=='object')throw new Error('Provide review details');if(!['merge','deploy'].includes(stage))throw new Error('stage must be merge or deploy');let git=null;if(stage==='deploy'){if(typeof repoPath!=='string'||!path.isAbsolute(repoPath))throw new Error('Provide the absolute repoPath to check before a deploy');git=collectGitFacts({cwd:repoPath});if(!review.headSha)review.headSha=git.head;}const result=releaseGate({review,git,stage});p.lastReleaseCheck={ok:result.ok,stage,at:Date.now(),reasons:result.reasons};save();return result;}));
 app.post('/api/gates/result',wrap(req=>{const {files,text}=req.body||{};if(Array.isArray(files))return verifyFiles(files,{root});if(typeof text==='string')return checkOutputClaims(text,{root});throw new Error('Provide a files array or text string');}));
 app.post('/api/gates/pre-tool',wrap(req=>{const command=req.body?.command;if(typeof command!=='string'||!command.trim())throw new Error('Provide a shell command string');return checkPreTool({command});}));
 app.use(express.static(path.join(root,'dist'),{index:'index.html'}));

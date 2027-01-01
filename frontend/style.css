@@ -310,3 +310,22 @@ footer { padding: 36px 0; color: var(--ink-muted); font-size: 12px; }
 
 .project-actions { display: flex; align-items: center; gap: 8px; }
 .ideas-control { width: 40px; height: 40px; padding: 0; margin: 0; justify-content: center; border-radius: 12px; }
+
+/* Autonomy gate, steer, changes drawer and revert */
+.autonomy-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.autonomy-toggle button { border: 0; background: transparent; padding: 5px 12px; font: inherit; font-size: 13px; color: var(--ink-secondary); cursor: pointer; }
+.autonomy-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg-surface); }
+.steer-form { display: flex; gap: 6px; margin-top: 8px; }
+.steer-form input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; background: var(--bg-surface); color: var(--ink); }
+.steer-form button { font-size: 13px; }
+.deliverable-tools { display: flex; gap: 6px; margin: 8px 0; }
+.diff-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--bg-surface); border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(17, 17, 17, .08); padding: 18px; overflow-y: auto; z-index: 60; }
+.diff-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.diff-head h3 { margin: 0; }
+.diff-head p { margin: 2px 0 0; }
+.diff-file h4 { margin: 12px 0 6px; font-size: 14px; }
+.diff-file h4 small { color: var(--ink-muted); font-weight: 400; }
+.diff-hunk { background: var(--bg-subtle); border-radius: 10px; padding: 10px; font-size: 12px; overflow-x: auto; white-space: pre; }
+.diff-add { color: var(--accent); }
+.diff-del { color: var(--danger); }
+.diff-at { color: var(--ink-muted); }

@@ -5,12 +5,12 @@ import { app, defaultPolicy, normalizePolicy } from '../server/index.js';
 
 test('normalizePolicy validates schema fields and defaults cleanly', () => {
   const base = defaultPolicy();
-  assert.equal(base.autonomy, 'supervised');
+  assert.equal(base.autonomy, 'manual');
   assert.equal(base.spendCapUsd, 0);
   assert.deepEqual(base.approvalGates, ['execute_plan', 'archive', 'reset']);
 
   const updated = normalizePolicy({ autonomy: 'assisted', spendCapUsd: 25, approvalGates: ['execute_plan', 'reset'], notes: 'Keep local only.' }, base);
-  assert.equal(updated.autonomy, 'assisted');
+  assert.equal(updated.autonomy, 'manual', 'legacy assisted maps to manual');
   assert.equal(updated.spendCapUsd, 25);
   assert.deepEqual(updated.approvalGates, ['execute_plan', 'reset']);
   assert.equal(updated.notes, 'Keep local only.');
@@ -33,16 +33,16 @@ test('project policy endpoints and reset endpoint work end to end', async t => {
   });
   assert.equal(createRes.status, 200);
   const created = await createRes.json();
-  assert.equal(created.policy.autonomy, 'supervised');
+  assert.equal(created.policy.autonomy, 'manual');
 
   const patchRes = await fetch(`${baseUrl}/api/projects/${created.id}/policy`, {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ autonomy: 'assisted', spendCapUsd: 10, notes: 'Demo blackboard note' }),
+    body: JSON.stringify({ autonomy: 'auto', spendCapUsd: 10, notes: 'Demo blackboard note' }),
   });
   assert.equal(patchRes.status, 200);
   const patched = await patchRes.json();
-  assert.equal(patched.autonomy, 'assisted');
+  assert.equal(patched.autonomy, 'auto');
   assert.equal(patched.spendCapUsd, 10);
 
   const getRes = await fetch(`${baseUrl}/api/projects/${created.id}/policy`);

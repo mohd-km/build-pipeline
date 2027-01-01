@@ -7,7 +7,7 @@
     <title>Software Build Pipeline</title>
     <meta
       name="description"
-      content="Review the proposed files and tests before an assistant changes code, then follow the approved work through verification."
+      content="Staged software build pipeline with per-project manual or auto autonomy, mid-flight steer, diff preview and 1-tap revert, and cross-harness adversarial review before clean-main deploy."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -53,7 +53,7 @@
         <div class="container">
           <div class="section-kicker">PORTFOLIO SHOWCASE</div>
           <h1 class="hero-title">Software Build Pipeline</h1>
-          <p class="hero-thesis">The Software Build Pipeline turns a request into a plan that shows which files may change and how the work will be tested. You can review the plan before approving a build, then inspect the changes and test results. Its release check compares the published files with the approved version and repeats the browser tests on the public address.</p>
+          <p class="hero-thesis">Software Build Pipeline turns a rough idea into a file-level specification and verified release. Each project runs behind a per-project manual or auto autonomy gate (manual by default), supports mid-flight steering with a diff preview drawer and 1-tap artifact revert, and enforces cross-harness adversarial code review plus a clean-main guard before deploy.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try the Build Pipeline</a>
           </div>
@@ -159,16 +159,16 @@
           </div>
 
           <div class="story-card">
-            <p><span class="story-beat">The problem</span>A passing test can still leave a reviewer wondering whether the assistant changed the right files or published the right version.</p>
-            <p><span class="story-beat">How it works</span>The project keeps the plan, constraints and build history together. You can compare the requested work with the result before letting it move forward.</p>
-            <p class="story-try"><span class="story-beat">Try this first</span>Ask for a form change. If the plan also changes sign-in, question that scope before approving it. Compare the proposed files with the changes that come back.</p>
+            <p><span class="story-beat">The problem</span>A passing test can still leave a reviewer wondering whether an assistant changed the right files, drifted mid-run, or shipped from a dirty branch.</p>
+            <p><span class="story-beat">How it works</span>Every project defaults to manual autonomy so background jobs wait for approval. While a step runs, you can steer it mid-flight, inspect structured file diffs, revert an artifact in one tap, and require a second coding harness to review the commit before a clean-main release.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span>Open a project below, inspect its specification and checklist, switch between Projects and Hub, and test the pre-flight shell veto and readback gates.</p>
           </div>
 
-          <p>The showcase release records the code version and deployment together, then checks the public page at four screen widths.</p>
+          <p>Works standalone on your own machine and connects cleanly with Memory Hub, Input Engine, Agent Engine, and Research Desk.</p>
 
           <div class="steps-grid">
             <article class="step-card step-emerald">
-              <div class="step-badge">01 &bull; PROJECT PLAN</div>
+              <div class="step-badge">01 &bull; AUTONOMY GATE</div>
               <div class="step-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -177,32 +177,32 @@
                   <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
               </div>
-              <h3 class="step-title">Agree on the scope</h3>
-              <p>Review which files the assistant plans to change and which tests it will run.</p>
+              <h3 class="step-title">Set manual or auto</h3>
+              <p>Keep projects on manual by default so every background build job waits for human approval, or switch to auto with a spend cap.</p>
             </article>
 
             <article class="step-card step-amber">
-              <div class="step-badge">02 &bull; SAFETY CHECKS</div>
+              <div class="step-badge">02 &bull; STEER &amp; REVERT</div>
               <div class="step-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                   <polyline points="9 12 11 14 15 10"></polyline>
                 </svg>
               </div>
-              <h3 class="step-title">Check the actual changes</h3>
-              <p>The assistant works in a separate checkout. The pipeline checks that reported files exist, contain content and pass the relevant syntax checks.</p>
+              <h3 class="step-title">Steer live and diff cleanly</h3>
+              <p>Send mid-flight steering notes without restarting from scratch, inspect structured diffs in the preview drawer, and revert any artifact in one tap.</p>
             </article>
 
             <article class="step-card step-blue">
-              <div class="step-badge">03 &bull; RELEASE REVIEW</div>
+              <div class="step-badge">03 &bull; ADVERSARIAL REVIEW</div>
               <div class="step-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="23 4 23 10 17 10"></polyline>
                   <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                 </svg>
               </div>
-              <h3 class="step-title">Verify the release</h3>
-              <p>Review the changes and test results before merging. The showcase release compares the approved and published files.</p>
+              <h3 class="step-title">Cross-harness release gate</h3>
+              <p>Require a different coding harness to review the current commit for failures, then verify a clean main branch before deploying.</p>
             </article>
           </div>
         </div>
@@ -329,7 +329,7 @@
               <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
               <h2 class="section-title">Open-Source Repository</h2>
               <p class="oss-desc">
-                The repository includes the checks for planned commands and changed files.
+                MIT licensed and standalone. Includes the per-project autonomy gate, mid-flight steer bus, diff preview and 1-tap revert store, cross-harness adversarial review gate, and clean-main deploy guard.
               </p>
             </div>
             <div class="oss-actions">
